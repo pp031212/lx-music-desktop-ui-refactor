@@ -41,6 +41,26 @@ import { toOldMusicInfo } from '@renderer/utils'
 import music from '@renderer/utils/musicSdk'
 import CommentFloor from './CommentFloor.vue'
 
+const dedupeComments = (list) => {
+  if (!Array.isArray(list)) return []
+  const seen = new Set()
+  const result = []
+  for (const item of list) {
+    if (!item) continue
+    const key = item.id != null ? String(item.id) : null
+    if (key != null) {
+      if (seen.has(key)) continue
+      seen.add(key)
+    }
+    result.push(
+      Array.isArray(item.reply) && item.reply.length
+        ? { ...item, reply: dedupeComments(item.reply) }
+        : item,
+    )
+  }
+  return result
+}
+
 export default {
   name: 'MusicComment',
   components: {
@@ -70,46 +90,17 @@ export default {
         maxPage: 1,
         nextPage: 1,
         limit: 20,
-        list: [
-        // {
-        //   text: ['123123hhh'],
-        //   userName: 'dsads',
-        //   avatar: 'http://img4.kuwo.cn/star/userhead/39/52/1602393411654_512039239s.jpg',
-        //   time: '2020-10-22 22:14:17',
-        //   timeStr: '2020-10-22 22:14:17',
-        //   likedCount: 100,
-        //   reply: [],
-        // },
-        ],
+        list: [],
       },
       hotComment: {
-        isLoading: true,
-        isLoadError: true,
+        isLoading: false,
+        isLoadError: false,
         page: 1,
         total: 0,
         maxPage: 1,
         nextPage: 1,
         limit: 20,
-        list: [
-        // {
-        //   text: ['123123hhh'],
-        //   userName: 'dsads',
-        //   avatar: 'http://img4.kuwo.cn/star/userhead/39/52/1602393411654_512039239s.jpg',
-        //   time: '2020-10-22 22:14:17',
-        //   timeStr: '2020-10-22 22:14:17',
-        //   likedCount: 100,
-        //   reply: [
-        //     {
-        //       text: ['123123hhh'],
-        //       userName: 'dsads',
-        //       avatar: 'http://img4.kuwo.cn/star/userhead/39/52/1602393411654_512039239s.jpg',
-        //       time: '2020-10-22 22:14:17',
-        //       timeStr: '2020-10-22 22:14:17',
-        //       likedCount: 100,
-        //     },
-        //   ],
-        // },
-        ],
+        list: [],
       },
     }
   },
@@ -117,17 +108,31 @@ export default {
     show(n) {
       if (n) this.handleShowComment()
     },
+    musicInfo(n) {
+      if (!this.show || !n) return
+      const nextInfo = 'progress' in n ? n.metadata?.musicInfo : n
+      if (nextInfo && nextInfo.id !== this.currentMusicInfo.id) {
+        this.handleShowComment()
+      }
+    },
+  },
+  created() {
+    this.hotRequestSeq = 0
+    this.newRequestSeq = 0
   },
   mounted() {
     this.setWidth()
     window.addEventListener('resize', this.setWidth)
   },
   beforeUnmount() {
+    this.hotRequestSeq++
+    this.newRequestSeq++
     window.removeEventListener('resize', this.setWidth)
   },
   methods: {
     setWidth() {
       setTimeout(() => {
+        if (!this.$refs.dom_container?.parentNode) return
         this.$refs.dom_container.style.width = Math.floor(this.$refs.dom_container.parentNode.clientWidth * 0.5) + 'px'
 
         setTimeout(() => {
@@ -156,18 +161,21 @@ export default {
       return resp
     },
     handleGetNewComment(musicInfo, page, limit) {
+      const seq = ++this.newRequestSeq
       this.newComment.isLoadError = false
       this.newComment.isLoading = true
       this.getComment(toOldMusicInfo(musicInfo), page, limit).then(comment => {
+        if (seq !== this.newRequestSeq) return
         this.newComment.isLoading = false
         this.newComment.total = comment.total
         this.newComment.maxPage = comment.maxPage
         this.newComment.page = page
-        this.newComment.list = comment.comments
+        this.newComment.list = dedupeComments(comment.comments)
         this.$nextTick(() => {
-          this.$refs.dom_commentNew.scrollTo(0, 0)
+          this.$refs.dom_commentNew?.scrollTo(0, 0)
         })
       }).catch(err => {
+        if (seq !== this.newRequestSeq) return
         console.log(err)
         if (err.message == '取消请求') return
         this.newComment.isLoadError = true
@@ -175,18 +183,21 @@ export default {
       })
     },
     handleGetHotComment(musicInfo, page, limit) {
+      const seq = ++this.hotRequestSeq
       this.hotComment.isLoadError = false
       this.hotComment.isLoading = true
       this.getHotComment(toOldMusicInfo(musicInfo), page, limit).then(hotComment => {
+        if (seq !== this.hotRequestSeq) return
         this.hotComment.isLoading = false
         this.hotComment.total = hotComment.total
         this.hotComment.maxPage = hotComment.maxPage
         this.hotComment.page = page
-        this.hotComment.list = hotComment.comments
+        this.hotComment.list = dedupeComments(hotComment.comments)
         this.$nextTick(() => {
-          this.$refs.dom_commentHot.scrollTo(0, 0)
+          this.$refs.dom_commentHot?.scrollTo(0, 0)
         })
       }).catch(err => {
+        if (seq !== this.hotRequestSeq) return
         console.log(err)
         if (err.message == '取消请求') return
         this.hotComment.isLoadError = true
@@ -194,24 +205,33 @@ export default {
       })
     },
     handleShowComment() {
+      this.hotRequestSeq++
+      this.newRequestSeq++
+
       this.currentMusicInfo = 'progress' in this.musicInfo ? this.musicInfo.metadata.musicInfo : this.musicInfo
 
-      if (this.currentMusicInfo.source == 'local' || !music[this.currentMusicInfo.source].comment) {
+      if (!this.currentMusicInfo || this.currentMusicInfo.source == 'local' || !music[this.currentMusicInfo.source]?.comment) {
         this.available = false
+        this.hotComment.list = []
+        this.newComment.list = []
         return
       }
       this.available = true
-      // if (this.musicInfo.songmid != this.currentMusicInfo.songmid) {
+
+      this.hotComment.isLoadError = false
       this.hotComment.page = 1
       this.hotComment.total = 0
       this.hotComment.maxPage = 1
       this.hotComment.nextPage = 1
+      this.hotComment.list = []
 
+      this.newComment.isLoadError = false
       this.newComment.page = 1
       this.newComment.total = 0
       this.newComment.maxPage = 1
       this.newComment.nextPage = 1
-      // }
+      this.newComment.list = []
+
       this.isShowComment = true
 
       this.handleGetHotComment(this.currentMusicInfo, this.hotComment.page, this.hotComment.limit)
@@ -226,7 +246,7 @@ export default {
       this.handleGetNewComment(this.currentMusicInfo, page, this.newComment.limit)
     },
     handleToggleTab(id, force) {
-      if (!this.available || (!force && this.tabActiveId == id)) return
+      if (!this.available || !this.$refs.dom_tabMain || (!force && this.tabActiveId == id)) return
       switch (id) {
         case 'hot':
           this.$refs.dom_tabMain.scrollLeft = 0
@@ -378,5 +398,4 @@ export default {
   font-size: 14px;
   color: var(--color-font-label);
 }
-
 </style>

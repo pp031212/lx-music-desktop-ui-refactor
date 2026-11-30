@@ -1,10 +1,10 @@
 <template lang="pug">
 div(:class="$style.container")
   ul
-    li(v-for="item in comments" :key="item.id" :class="$style.listItem")
+    li(v-for="(item, index) in comments" :key="item.id != null ? `${item.id}_${index}` : index" :class="$style.listItem")
       div(:class="$style.content")
         div(:class="$style.left")
-          img( :class="$style.avatar" :src="item.avatar || commentDefImg" @error="handleUserImg")
+          img(:class="$style.avatar" :src="item.avatar || commentDefImg" @error="handleUserImg")
         div(:class="$style.right")
           div(:class="$style.info")
             div(:class="$style.baseInfo")
@@ -46,6 +46,8 @@ export default {
       // return formatTime(new Date(time), true)
     },
     handleUserImg(event) {
+      if (event.target.dataset.fallbackApplied) return
+      event.target.dataset.fallbackApplied = '1'
       event.target.src = this.commentDefImg
     },
   },
@@ -76,6 +78,8 @@ export default {
 }
 .avatar {
   width: 40px;
+  height: 40px;
+  object-fit: cover;
   border-radius: 4px;
   box-shadow: 0 0 2px rgba(0, 0, 0, .15);
 }
@@ -90,7 +94,7 @@ export default {
   flex-flow: row nowrap;
   gap: 15px;
   width: 100%;
-  height: 40px;
+  min-height: 40px;
   line-height: 1.3;
   color: var(--color-450);
 }
@@ -134,6 +138,7 @@ export default {
   color: var(--color-primary-alpha-500);
 }
 .comment_text {
+  margin-top: 4px;
   text-align: justify;
   font-size: 14px;
   line-height: 1.5;
@@ -168,6 +173,4 @@ export default {
 
   background-color: var(--color-primary-light-500-alpha-700);
 }
-
-
 </style>

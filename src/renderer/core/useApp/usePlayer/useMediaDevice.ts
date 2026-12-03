@@ -3,7 +3,7 @@ import {
   watch,
 } from '@common/utils/vueTools'
 import { pause } from '@renderer/core/player/action'
-import { dialog } from '@renderer/plugins/Dialog'
+import { dialog } from '@renderer/backend/dialog'
 import { setMediaDeviceId } from '@renderer/plugins/player'
 import { isPlay } from '@renderer/store/player/state'
 import { appSetting, saveMediaDeviceId } from '@renderer/store/setting'

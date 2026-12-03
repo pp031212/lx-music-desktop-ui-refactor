@@ -1,200 +1,457 @@
 <template>
-  <div id="container" :class="[{ lock: setting['desktopLyric.isLock'] }, { hide: isHide || isHoverHide }]">
-    <div id="main">
-      <transition enter-active-class="animated-fast fadeIn" leave-active-class="animated-fast fadeOut">
-        <div v-show="!setting['desktopLyric.isLock']" class="control-bar">
-          <layout-control-bar />
-        </div>
-      </transition>
-      <layout-lyric-vertical v-if="setting['desktopLyric.direction'] == 'vertical'" />
-      <layout-lyric-horizontal v-else />
-      <transition enter-active-class="animated-fast fadeIn" leave-active-class="animated-fast fadeOut">
-        <common-audio-visualizer v-if="setting['desktopLyric.audioVisualization']" />
-      </transition>
+  <div
+    class="lrc-shell"
+    :class="[
+      viewMode === 'compact' ? 'is-compact' : 'is-classic',
+      isLocked ? 'is-locked' : 'is-unlocked',
+      hovered && !isLocked ? 'is-hovered' : '',
+    ]"
+    :style="rootStyle"
+    @mouseenter="hovered = true"
+    @mouseleave="hovered = false"
+    @mousedown="onDragMouseDown"
+  >
+    <!-- Hover-only minimalist control pill (hidden when locked) -->
+    <div
+      v-if="!isLocked"
+      class="lrc-toolbar"
+      @mousedown.stop
+    >
+      <span class="lrc-drag-hint" @mousedown.stop="onDragMouseDown">拖动</span>
+      <button
+        type="button"
+        class="lrc-btn"
+        :title="viewMode === 'compact' ? '切换为原版多行滚动' : '切换为简洁悬浮条'"
+        @click="toggleViewMode"
+      >
+        {{ viewMode === 'compact' ? '多行' : '简洁' }}
+      </button>
+      <button
+        type="button"
+        class="lrc-btn"
+        title="减小字号"
+        @click="adjustFontSize(-2)"
+      >
+        A-
+      </button>
+      <button
+        type="button"
+        class="lrc-btn"
+        title="增大字号"
+        @click="adjustFontSize(2)"
+      >
+        A+
+      </button>
+      <button
+        type="button"
+        class="lrc-btn"
+        title="锁定桌面歌词（鼠标穿透）"
+        @click="lockDesktopLyric"
+      >
+        锁定
+      </button>
+      <button
+        type="button"
+        class="lrc-btn lrc-btn-close"
+        title="关闭桌面歌词"
+        @click="closeDesktopLyric"
+      >
+        ×
+      </button>
     </div>
-    <template v-if="isShowResize">
-      <div class="resize resize-left" @mousedown.self="handleMouseDown('left', $event)" @touchstart.self="handleTouchDown('left', $event)" />
-      <div class="resize resize-top" @mousedown.self="handleMouseDown('top', $event)" @touchstart.self="handleTouchDown('top', $event)" />
-      <div class="resize resize-right" @mousedown.self="handleMouseDown('right', $event)" @touchstart.self="handleTouchDown('right', $event)" />
-      <div class="resize resize-bottom" @mousedown.self="handleMouseDown('bottom', $event)" @touchstart.self="handleTouchDown('bottom', $event)" />
-      <div class="resize resize-top-left" @mousedown.self="handleMouseDown('top-left', $event)" @touchstart.self="handleTouchDown('top-left', $event)" />
-      <div class="resize resize-top-right" @mousedown.self="handleMouseDown('top-right', $event)" @touchstart.self="handleTouchDown('top-right', $event)" />
-      <div class="resize resize-bottom-left" @mousedown.self="handleMouseDown('bottom-left', $event)" @touchstart.self="handleTouchDown('bottom-left', $event)" />
-      <div class="resize resize-bottom-right" @mousedown.self="handleMouseDown('bottom-right', $event)" @touchstart.self="handleTouchDown('bottom-right', $event)" />
-    </template>
-    <layout-icons />
+
+    <!-- 1. COMPACT MODE (Default): Clean 1–2 line floating bar -->
+    <div v-if="viewMode === 'compact'" class="lrc-compact-stage" :style="{ textAlign: alignMode }">
+      <div
+        class="lrc-main-line"
+        :class="isMainBold ? 'is-bold' : ''"
+        :style="{
+          fontSize: `${fontSize}px`,
+          color: playedColor,
+        }"
+      >
+        {{ currentMainText }}
+      </div>
+      <div
+        v-for="(sub, subIdx) in currentSubLines"
+        :key="String(subIdx)"
+        class="lrc-sub-line"
+        :class="isSubBold ? 'is-bold' : ''"
+        :style="{
+          fontSize: `${Math.max(12, Math.round(fontSize * 0.72))}px`,
+          color: unplayColor,
+        }"
+      >
+        {{ sub }}
+      </div>
+    </div>
+
+    <!-- 2. CLASSIC MODE (Optional): Original multi-line scrolling box -->
+    <div
+      v-else
+      ref="classicBoxRef"
+      class="lrc-classic-stage"
+      :style="{ textAlign: alignMode }"
+    >
+      <template v-if="lyric.lines.length">
+        <div
+          v-for="(item, idx) in lyric.lines"
+          :key="String(idx)"
+          :data-classic-idx="idx"
+          class="lrc-classic-line"
+          :class="[
+            Number(idx) === lyric.line ? 'is-active' : '',
+            isMainBold ? 'is-bold' : '',
+          ]"
+          :style="{
+            fontSize: `${Number(idx) === lyric.line ? Math.round(fontSize * 1.08) : fontSize}px`,
+            color: Number(idx) === lyric.line ? playedColor : unplayColor,
+            marginBottom: `${lineGap}px`,
+          }"
+        >
+          <div>{{ item.text }}</div>
+          <template v-if="item.extendedLyrics && item.extendedLyrics.length">
+            <div
+              v-for="(ext, extIdx) in item.extendedLyrics"
+              :key="String(extIdx)"
+              class="lrc-classic-ext"
+              :class="isSubBold ? 'is-bold' : ''"
+              :style="{ fontSize: `${Math.max(12, Math.round(fontSize * 0.74))}px` }"
+            >
+              {{ ext }}
+            </div>
+          </template>
+        </div>
+      </template>
+      <div
+        v-else
+        class="lrc-main-line"
+        :style="{ fontSize: `${fontSize}px`, color: unplayColor }"
+      >
+        {{ fallbackTitle }}
+      </div>
+    </div>
   </div>
 </template>
 
-<script setup>
-import useWindowSize from '@lyric/useApp/useWindowSize'
-import useHoverHide from '@lyric/useApp/useHoverHide'
-import { onMounted } from '@common/utils/vueTools'
-import { setting } from '@lyric/store/state'
-import { sendConnectMainWindowEvent } from '@lyric/utils/ipc'
-import useCommon from '@lyric/useApp/useCommon'
-import useLyric from '@lyric/useApp/useLyric'
-import useTheme from '@lyric/useApp/useTheme'
-import { init as initLyricPlayer } from '@lyric/core/lyric'
-import usePauseHide from '@lyric/useApp/usePauseHide'
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { lyric } from './store/lyric'
+import { musicInfo, setting } from './store/state'
+import { setWindowBounds, updateSetting } from './utils/ipc'
 
-const isShowResize = window.os != 'windows'
-useCommon()
-const { handleMouseDown, handleTouchDown } = useWindowSize()
-const isHoverHide = useHoverHide()
-useLyric()
-useTheme()
-const isHide = usePauseHide()
+const MODE_STORAGE_KEY = 'lx-ur-desktop-lyric-mode'
+type DesktopLyricViewMode = 'compact' | 'classic'
 
+function loadViewMode(): DesktopLyricViewMode {
+  try {
+    const saved = localStorage.getItem(MODE_STORAGE_KEY)
+    if (saved === 'classic' || saved === 'compact') return saved
+  } catch {}
+  return 'compact'
+}
 
-onMounted(() => {
-  initLyricPlayer()
-  sendConnectMainWindowEvent()
+const viewMode = ref<DesktopLyricViewMode>(loadViewMode())
+const hovered = ref(false)
+const classicBoxRef = ref<HTMLElement | null>(null)
+
+const isLocked = computed(() => Boolean(setting['desktopLyric.isLock']))
+const fontSize = computed(() => Math.max(14, Number(setting['desktopLyric.style.fontSize'] ?? 22)))
+const lineGap = computed(() => Math.max(8, Number(setting['desktopLyric.style.lineGap'] ?? 14)))
+const opacityRatio = computed(() => Math.min(1, Math.max(0.2, Number(setting['desktopLyric.style.opacity'] ?? 95) / 100)))
+const alignMode = computed<'left' | 'center' | 'right'>(() => {
+  const a = setting['desktopLyric.style.align']
+  if (a === 'left' || a === 'right') return a
+  return 'center'
+})
+const playedColor = computed(() => setting['desktopLyric.style.lyricPlayedColor'].trim() ? setting['desktopLyric.style.lyricPlayedColor'] : '#56b4ff')
+const unplayColor = computed(() => setting['desktopLyric.style.lyricUnplayColor'].trim() ? setting['desktopLyric.style.lyricUnplayColor'] : '#ffffff')
+const shadowColor = computed(() => setting['desktopLyric.style.lyricShadowColor'].trim() ? setting['desktopLyric.style.lyricShadowColor'] : 'rgba(0, 0, 0, 0.55)')
+const isMainBold = computed(() => Boolean(setting['desktopLyric.style.isFontWeightFont'] || setting['desktopLyric.style.isFontWeightLine']))
+const isSubBold = computed(() => Boolean(setting['desktopLyric.style.isFontWeightExtended']))
+
+const rootStyle = computed<Record<string, string>>(() => {
+  const customFont = (setting['desktopLyric.style.font'] ?? '').trim().replace(/^["']|["']$/g, '')
+  const fontFamily = customFont
+    ? `"${customFont}", "PingFang SC", "Microsoft YaHei", sans-serif`
+    : '"PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif'
+  return {
+    fontFamily,
+    opacity: String(opacityRatio.value),
+    '--lrc-shadow': shadowColor.value,
+  }
 })
 
+const fallbackTitle = computed(() => {
+  if (musicInfo.name) {
+    return musicInfo.singer ? `${musicInfo.name} - ${musicInfo.singer}` : musicInfo.name
+  }
+  return 'LX Music UR'
+})
+
+const currentLineObj = computed(() => lyric.lines[lyric.line] ?? null)
+const nextLineObj = computed(() => lyric.lines[lyric.line + 1] ?? null)
+
+const currentMainText = computed(() => {
+  if (currentLineObj.value?.text) return currentLineObj.value.text
+  if (lyric.text) return lyric.text
+  return fallbackTitle.value
+})
+
+const currentSubLines = computed<string[]>(() => {
+  const exts = (currentLineObj.value?.extendedLyrics ?? []).filter(Boolean)
+  if (exts.length) return exts
+  if (nextLineObj.value?.text) return [nextLineObj.value.text]
+  return []
+})
+
+function applyBoundsForMode(mode: DesktopLyricViewMode, force = false) {
+  if (mode === 'compact') {
+    const curW = window.outerWidth || 680
+    const curH = window.outerHeight || 300
+    if (force || curH > 150) {
+      setWindowBounds({ x: 0, y: 0, w: Math.max(640, curW), h: 116 })
+    }
+  } else {
+    const curW = window.outerWidth || 460
+    const curH = window.outerHeight || 116
+    if (force || curH < 220) {
+      setWindowBounds({ x: 0, y: 0, w: Math.min(540, Math.max(420, curW)), h: 320 })
+    }
+  }
+}
+
+function toggleViewMode() {
+  const next: DesktopLyricViewMode = viewMode.value === 'compact' ? 'classic' : 'compact'
+  viewMode.value = next
+  try {
+    localStorage.setItem(MODE_STORAGE_KEY, next)
+  } catch {}
+  applyBoundsForMode(next, true)
+}
+
+function adjustFontSize(delta: number) {
+  const next = Math.min(48, Math.max(12, fontSize.value + delta))
+  void updateSetting({ 'desktopLyric.style.fontSize': next })
+}
+
+function lockDesktopLyric() {
+  void updateSetting({ 'desktopLyric.isLock': true })
+}
+
+function closeDesktopLyric() {
+  void updateSetting({ 'desktopLyric.enable': false })
+}
+
+function scrollClassicToActive() {
+  const box = classicBoxRef.value
+  if (!box || viewMode.value !== 'classic') return
+  const el = box.querySelector(`[data-classic-idx="${lyric.line}"]`)
+  if (!(el instanceof HTMLElement)) return
+  const targetTop = Math.max(0, el.offsetTop - box.clientHeight * 0.42 + el.offsetHeight * 0.5)
+  box.scrollTo({ top: targetTop, behavior: 'smooth' })
+}
+
+watch(() => [lyric.line, viewMode.value], () => {
+  if (viewMode.value === 'classic') {
+    void nextTick(scrollClassicToActive)
+  }
+})
+
+let dragging = false
+let lastScreenX = 0
+let lastScreenY = 0
+
+function onDragMouseMove(e: MouseEvent) {
+  if (!dragging) return
+  const dx = e.screenX - lastScreenX
+  const dy = e.screenY - lastScreenY
+  if (dx === 0 && dy === 0) return
+  lastScreenX = e.screenX
+  lastScreenY = e.screenY
+  setWindowBounds({ x: dx, y: dy, w: window.outerWidth, h: window.outerHeight })
+}
+
+function onDragMouseUp() {
+  dragging = false
+  window.removeEventListener('mousemove', onDragMouseMove)
+  window.removeEventListener('mouseup', onDragMouseUp)
+}
+
+function onDragMouseDown(e: Event) {
+  if (!(e instanceof MouseEvent)) return
+  if (isLocked.value || e.button !== 0) return
+  dragging = true
+  lastScreenX = e.screenX
+  lastScreenY = e.screenY
+  window.addEventListener('mousemove', onDragMouseMove)
+  window.addEventListener('mouseup', onDragMouseUp)
+}
+
+function onStorageChange(e: StorageEvent) {
+  if (e.key === MODE_STORAGE_KEY && (e.newValue === 'compact' || e.newValue === 'classic')) {
+    viewMode.value = e.newValue
+    applyBoundsForMode(e.newValue, true)
+  }
+}
+
+onMounted(() => {
+  window.addEventListener('storage', onStorageChange)
+  applyBoundsForMode(viewMode.value, false)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('storage', onStorageChange)
+  onDragMouseUp()
+})
 </script>
 
-<style lang="less">
-@import './assets/styles/index.less';
-@import './assets/styles/layout.less';
-
-body {
-  user-select: none;
-  height: 100vh;
-  box-sizing: border-box;
-  color: #fff;
-  opacity: .8;
-}
-
-body {
-  user-select: none;
-  height: 100vh;
-  box-sizing: border-box;
-}
+<style>
+html,
+body,
 #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
   height: 100%;
+  overflow: hidden;
+  background: transparent;
+  user-select: none;
 }
+</style>
 
-#container {
+<style>
+.lrc-shell {
+  width: 100%;
+  height: 100%;
   box-sizing: border-box;
-  height: 100%;
-  transition: opacity .3s ease;
-  opacity: 1;
-  &.lock {
-    #main {
-      background-color: transparent;
-    }
-  }
-  &.hide {
-    opacity: .05;
-
-    &:not(.lock):hover {
-      opacity: 1;
-    }
-  }
-}
-
-@resize-width: 6px;
-.resize {
-  z-index: 2;
-}
-.resize-left {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: @resize-width;
-  cursor: ew-resize;
-  // background-color: rgba(0, 0, 0, 1);
-}
-.resize-right {
-  position: absolute;
-  right: 0;
-  top: 0;
-  height: 100%;
-  width: @resize-width;
-  cursor: ew-resize;
-}
-.resize-top {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 4px;
-  width: 100%;
-  cursor: ns-resize;
-}
-.resize-bottom {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  height: @resize-width;
-  width: 100%;
-  cursor: ns-resize;
-}
-.resize-top-left {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: @resize-width;
-  height: @resize-width;
-  cursor: nwse-resize;
-  // background-color: rgba(0, 0, 0, 1);
-}
-.resize-top-right {
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: @resize-width;
-  height: @resize-width;
-  cursor: nesw-resize;
-  // background-color: rgba(0, 0, 0, 1);
-}
-.resize-bottom-left {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: @resize-width;
-  height: @resize-width;
-  cursor: nesw-resize;
-  // background-color: rgba(0, 0, 0, 1);
-}
-.resize-bottom-right {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: @resize-width;
-  height: @resize-width;
-  cursor: nwse-resize;
-  // background-color: rgba(0, 0, 0, 1);
-}
-
-#main {
+  padding: 36px 18px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   position: relative;
-  box-sizing: border-box;
-  height: 100%;
-  transition: background-color @transition-theme;
-  min-height: 0;
-  border-radius: @radius-border;
-  overflow: hidden;
-  background-color: rgba(0, 0, 0, .2);
-
-  &:hover {
-    .control-bar {
-      opacity: 1;
-    }
-  }
+  border-radius: 16px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  border: 1px solid transparent;
 }
 
-.control-bar {
+.lrc-shell.is-unlocked {
+  cursor: move;
+}
+
+.lrc-shell.is-hovered {
+  background: rgba(15, 17, 21, 0.42);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.lrc-toolbar {
   position: absolute;
-  border-top-left-radius: @radius-border;
-  border-top-right-radius: @radius-border;
-  overflow: hidden;
-  top: 0;
-  left: 0;
-  width: 100%;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 17, 21, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(12px);
   opacity: 0;
-  transition: opacity @transition-theme;
-  z-index: 1;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+  z-index: 10;
+  cursor: default;
+}
+
+.lrc-shell.is-hovered .lrc-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lrc-drag-hint {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+  padding: 0 5px;
+  cursor: move;
+}
+
+.lrc-btn {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 3px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.lrc-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.lrc-btn-close:hover {
+  background: rgba(244, 63, 94, 0.85);
+}
+
+.lrc-compact-stage {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lrc-main-line {
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  text-shadow: 0 2px 8px var(--lrc-shadow, rgba(0, 0, 0, 0.55)), 0 0 2px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  word-break: break-word;
+}
+
+.lrc-sub-line {
+  line-height: 1.35;
+  opacity: 0.82;
+  text-shadow: 0 1px 6px var(--lrc-shadow, rgba(0, 0, 0, 0.5)), 0 0 2px rgba(0, 0, 0, 0.4);
+  word-break: break-word;
+}
+
+.is-bold {
+  font-weight: 600;
+}
+
+.lrc-classic-stage {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 40px 6px;
+  box-sizing: border-box;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+
+.lrc-classic-stage::-webkit-scrollbar {
+  display: none;
+}
+
+.lrc-classic-line {
+  line-height: 1.45;
+  opacity: 0.68;
+  text-shadow: 0 2px 6px var(--lrc-shadow, rgba(0, 0, 0, 0.5));
+  transition: opacity 0.25s ease, color 0.25s ease;
+  word-break: break-word;
+}
+
+.lrc-classic-line.is-active {
+  opacity: 1;
+}
+
+.lrc-classic-ext {
+  opacity: 0.82;
+  margin-top: 3px;
 }
 </style>

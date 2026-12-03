@@ -1,49 +1,59 @@
-<p align="center"><a href="https://github.com/pp031212/lx-music-desktop-ui-refactor"><img width="200" src="./doc/images/logo.png" alt="lx-music logo"></a></p>
+<p align="center"><a href="https://github.com/pp031212/lx-music-desktop-ui-refactor"><img width="200" src="./doc/images/logo.png" alt="LX Music UR"></a></p>
 
-<h1 align="center">LX Music UR</h1>
+# LX Music UR
 
-<p align="center">
-  <a href="https://github.com/pp031212/lx-music-desktop-ui-refactor"><img src="https://img.shields.io/github/stars/pp031212/lx-music-desktop-ui-refactor?style=flat-square" alt="repo"></a>
-  <a href="https://github.com/pp031212/lx-music-desktop-ui-refactor/blob/main/LICENSE"><img src="https://img.shields.io/github/license/pp031212/lx-music-desktop-ui-refactor" alt="License"></a>
-</p>
-
-<!-- [![GitHub release][1]][2]
-[![Build status][3]][4]
-[![GitHub Releases Download][5]][6]
-[![dev branch][7]][8]
-[![GitHub license][9]][10] -->
-
-<!-- [1]: https://img.shields.io/github/release/lyswhut/lx-music-desktop
-[2]: https://github.com/lyswhut/lx-music-desktop/releases
-[3]: https://ci.appveyor.com/api/projects/status/flrsqd5ymp8fnte5?svg=true
-[4]: https://ci.appveyor.com/project/lyswhut/lx-music-desktop
-[5]: https://img.shields.io/github/downloads/lyswhut/lx-music-desktop/latest/total
-[5]: https://img.shields.io/github/downloads/lyswhut/lx-music-desktop/total
-[6]: https://github.com/lyswhut/lx-music-desktop/releases
-[7]: https://img.shields.io/github/package-json/v/lyswhut/lx-music-desktop/dev
-[8]: https://github.com/lyswhut/lx-music-desktop/tree/dev
-[9]: https://img.shields.io/github/license/lyswhut/lx-music-desktop
-[10]: https://github.com/lyswhut/lx-music-desktop/blob/master/LICENSE -->
-
-<p align="center">基于 <code>lyswhut/lx-music-desktop</code> 修改的独立 UI 重构版本，当前主要聚焦播放详情页优化。</p>
+基于 LX Music 桌面版的个人前端重构项目。
 
 ## 说明
 
-本仓库不是原项目官方仓库，而是基于以下项目进行的个人修改版本：
+LX Music UR 基于 LX Music Desktop。本次重构集中在桌面端的界面和交互，前端使用 Vue 3、TypeScript 和 Tailwind CSS，并接入现有的 Electron 主进程、播放引擎和数据存储。[上游仓库](https://github.com/lyswhut/lx-music-desktop) · [上游版本同步记录](./doc/upstream-sync-2.12.6.md)
 
-- 原项目：<https://github.com/lyswhut/lx-music-desktop>
+个人开发能力有限，重构的大部分工作由 AI 完成。新版前端由 **Gemini 4 Neon** 设计和实现，后端整合及前后端对接由 **GPT-6.2 Sol** 完成。
 
-当前改动重点包括：
+历史安装包可在发布页下载。新版界面可按下方的源码使用方法运行。[GitHub Releases](https://github.com/pp031212/lx-music-desktop-ui-refactor/releases)
 
-- 播放详情页靠拢<a href="https://github.com/any-listen/any-listen">any-listen</a>
-- 播放详情页布局调整
-- 左侧唱片/封面区域视觉重构
-- 歌曲信息区长文本滚动展示优化
-- 底部主控制区样式调整
-- 歌词右键菜单与歌词显示细节优化
+常见使用问题可参考上游文档，其中的界面操作以原版为准。[桌面版常见问题](https://lyswhut.github.io/lx-music-doc/desktop/faq)
 
-当前已同步至官方 **v2.12.6**，保留 LX Music UR 的播放详情页定制和独立应用配置。同步基准及验证记录见 [同步记录](./doc/upstream-sync-2.12.6.md)。
+### 数据存储目录
 
-<p><img width="100%" src="./doc/images/detail.png" alt="lx-music detail UI"></p>
+- Windows 的默认目录为 `%APPDATA%\lx-music-desktop-ui-refactor`
+- macOS 的默认目录为 `~/Library/Application Support/lx-music-desktop-ui-refactor`
+- Linux 的默认目录为 `~/.config/lx-music-desktop-ui-refactor`，设置了 `XDG_CONFIG_HOME` 时使用 `$XDG_CONFIG_HOME/lx-music-desktop-ui-refactor`
 
-如需向原项目贡献代码，请以原项目仓库的说明、Issue 讨论及 `dev` 分支 PR 流程为准。
+在 Windows 上，如果可执行文件旁有 `portable` 目录，应用会使用其中的 `userData` 目录。
+
+## 用户界面
+
+可按下方的[源码使用方法](#源码使用方法)启动新版界面。
+
+## 贡献代码
+
+欢迎反馈新版界面的问题或提交 PR。反馈时可以附上操作步骤、预期结果和实际表现，界面问题也可以附截图。[提交 Issue](https://github.com/pp031212/lx-music-desktop-ui-refactor/issues)
+
+如果改动希望提交给原版 LX Music Desktop，请参考上游的贡献流程。[上游贡献说明](https://github.com/lyswhut/lx-music-desktop#贡献代码)
+
+## 源码使用方法
+
+需要 Node.js 22 或以上版本，以及 npm 8.5.2 或以上版本。
+
+```sh
+git clone https://github.com/pp031212/lx-music-desktop-ui-refactor.git
+cd lx-music-desktop-ui-refactor
+npm ci
+npm run dev
+```
+
+安装依赖后，也可以在本机构建并启动。
+
+```sh
+npm run build
+npx electron .
+```
+
+前端入口和后端接口用法见 [前端接入文档](./doc/frontend-integration.md)。
+
+## 项目协议
+
+项目源码采用 [Apache License 2.0](./LICENSE)。使用本软件前，请阅读仓库中的[软件使用协议](./USAGE_TERMS.md)。
+
+感谢 [lyswhut](https://github.com/lyswhut) 和 [LX Music Desktop 的所有贡献者](https://github.com/lyswhut/lx-music-desktop/graphs/contributors)。

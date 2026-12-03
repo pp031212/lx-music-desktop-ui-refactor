@@ -1,28 +1,18 @@
-// const autoprefixer = require('autoprefixer')
+const tailwindcss = require('tailwindcss')
 const pxtorem = require('postcss-pxtorem')
 
 module.exports = {
   plugins: [
+    tailwindcss(),
     pxtorem({
       rootValue: 16,
       unitPrecision: 5,
-      propList: [
-        'font', 'font-size',
-        'letter-spacing',
-        'padding', 'margin',
-        'padding-*', 'margin-*',
-        'height', 'width',
-        '*-height', '*-width',
-        'flex', '::-webkit-scrollbar',
-        'top', 'left', 'bottom', 'right',
-        'border-radius', 'gap',
-      ],
+      propList: ['font', 'font-size'],
       selectorBlackList: ['html', 'ignore-to-rem'],
       replace: true,
       mediaQuery: false,
       minPixelValue: 0,
-      exclude: [/node_modules/i],
+      exclude: [/node_modules/i, /frontend[/\\]styles\.css/i],
     }),
-    // autoprefixer(),
   ],
 }

@@ -1,5 +1,5 @@
 import { markRaw } from '@common/utils/vueTools'
-import { useRouter } from '@common/utils/vueRouter'
+import { requestNavigation } from '@renderer/backend/navigation'
 import { decodeName } from '@renderer/utils'
 // import { allList, defaultList, loveList, userLists } from '@renderer/store/list'
 import { playMusicInfo, isShowPlayerDetail } from '@renderer/store/player/state'
@@ -13,8 +13,6 @@ import { LIST_IDS } from '@common/constants'
 import { getOtherSource } from '@renderer/core/music/utils'
 
 const useSearchMusic = () => {
-  const router = useRouter()
-
   return ({ paths, data: params }) => {
     let text
     let source
@@ -40,7 +38,7 @@ const useSearchMusic = () => {
     const sourceList = [...sources, 'all']
     source = sourceList.includes(source) ? source : null
     setTimeout(() => {
-      router.replace({
+      requestNavigation({
         path: '/search',
         query: {
           text,

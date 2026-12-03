@@ -1,4 +1,4 @@
-import { useRouter, useRoute } from '@common/utils/vueRouter'
+import { requestNavigation } from '@renderer/backend/navigation'
 import { isShowPlayerDetail } from '@renderer/store/player/state'
 import { setShowPlayerDetail } from '@renderer/store/player/action'
 import usePlaySonglist from '../compositions/usePlaySonglist'
@@ -7,27 +7,11 @@ import { focusWindow } from '@renderer/utils/ipc'
 import { dataVerify, sourceVerify } from './utils'
 
 const useOpenSonglist = () => {
-  const router = useRouter()
-  const route = useRoute()
-
   const handleOpenSonglist = params => {
-    if (params.id) {
-      router[route.path == '/songList/detail' ? 'replace' : 'push']({
-        path: '/songList/detail',
-        query: {
-          source: params.source,
-          id: params.id,
-        },
-      })
-    } else if (params.url) {
-      router[route.path == '/songList/detail' ? 'replace' : 'push']({
-        path: '/songList/detail',
-        query: {
-          source: params.source,
-          id: params.url,
-        },
-      })
-    }
+    requestNavigation({
+      path: '/songList/detail',
+      query: { source: params.source, id: params.id || params.url },
+    })
   }
 
   return ({ paths, data }) => {

@@ -41,6 +41,7 @@ export const buildThemeColors = (theme: LX.Theme, dataPath: string) => {
   const colors: Record<string, string> = {
     ...theme.config.themeColors,
     ...theme.config.extInfo,
+    '--ur-color-scheme': theme.isDark ? 'dark' : 'light',
   }
 
   return colors

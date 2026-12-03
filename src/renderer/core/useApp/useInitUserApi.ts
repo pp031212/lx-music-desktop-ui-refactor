@@ -4,7 +4,7 @@ import { onUserApiStatus, getUserApiList, sendUserApiRequest as sendUserApiReque
 import { openUrl } from '@common/utils/electron'
 import { qualityList, userApi } from '@renderer/store'
 import { appSetting } from '@renderer/store/setting'
-import { dialog } from '@renderer/plugins/Dialog'
+import { dialog } from '@renderer/backend/dialog'
 import { setUserApi } from '@renderer/core/apiSource'
 
 const sendUserApiRequest: typeof sendUserApiRequestRemote = async(data) => {

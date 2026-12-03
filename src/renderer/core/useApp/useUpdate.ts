@@ -12,7 +12,7 @@ import {
 import { compareVer, isWin } from '@common/utils'
 import { isShowChangeLog, versionInfo } from '@renderer/store'
 import { getVersionInfo } from '@renderer/utils/update'
-import { dialog } from '@renderer/plugins/Dialog'
+import { dialog } from '@renderer/backend/dialog'
 import { appSetting } from '@renderer/store/setting'
 
 export default () => {

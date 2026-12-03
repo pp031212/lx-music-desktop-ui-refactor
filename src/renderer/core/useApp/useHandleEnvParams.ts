@@ -1,4 +1,4 @@
-import { useRouter } from '@common/utils/vueRouter'
+import { requestNavigation } from '@renderer/backend/navigation'
 import { parseUrlParams } from '@common/utils/common'
 import { defaultList, loveList, userLists } from '@renderer/store/list/state'
 import { getListMusics } from '@renderer/store/list/action'
@@ -22,12 +22,10 @@ const getListPlayIndex = (list: LX.Music.MusicInfo[], indexStr?: string): number
 }
 
 const useInitEnvParamSearch = () => {
-  const router = useRouter()
-
   return (search?: string) => {
     if (search == null) return
     setTimeout(() => {
-      void router.replace({
+      requestNavigation({
         path: '/search',
         query: {
           text: search,

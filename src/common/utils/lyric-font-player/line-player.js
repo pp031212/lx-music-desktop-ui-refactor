@@ -1,6 +1,7 @@
 import { getNow, TimeoutTools } from './utils'
 
 const timeFieldExp = /^(?:\[[\d:.]+\])+/g
+const fontTimeExp = /<\d+,\d+(?:,\d+)?>/g
 const timeExp = /\d{1,3}(:\d{1,3}){0,2}(?:\.\d{1,3})/g
 const msTimeRxp = /\[\d{1,3}(:\d{1,3}){0,2}\.\d{3}]/
 const tagRegMap = {
@@ -98,17 +99,22 @@ export default class LinePlayer {
           for (let time of times) {
             const timeStr = formatTimeLabel(time)
             if (linesMap[timeStr]) {
-              linesMap[timeStr].extendedLyrics.push(text)
+              const cleanedExt = text.replace(fontTimeExp, '').trim()
+              if (cleanedExt) linesMap[timeStr].extendedLyrics.push(cleanedExt)
               continue
             }
             const timeArr = timeStr.split(':')
             if (timeArr.length > 3) continue
             else if (timeArr.length < 3) for (let i = 3 - timeArr.length; i--;) timeArr.unshift('0')
             if (timeArr[2].indexOf('.') > -1) timeArr.splice(2, 1, ...timeArr[2].split('.'))
-            const msTime = timeArr[3] || '0'
+            let msTime = timeArr[3] || '0'
+            if (!isMsTime) {
+              if (msTime.length == 1) msTime = '0' + msTime
+              msTime = msTime + '0'
+            }
 
             linesMap[timeStr] = {
-              time: parseInt(timeArr[0]) * 60 * 60 * 1000 + parseInt(timeArr[1]) * 60 * 1000 + parseInt(timeArr[2]) * 1000 + parseInt(isMsTime ? msTime : msTime.padEnd(3, '0')),
+              time: parseInt(timeArr[0]) * 60 * 60 * 1000 + parseInt(timeArr[1]) * 60 * 1000 + parseInt(timeArr[2]) * 1000 + parseInt(msTime),
               text,
               extendedLyrics: [],
             }

@@ -102,7 +102,7 @@ export const init = () => {
       setText(lines[0] ?? '', 0)
     },
     rate: appSetting['player.playbackRate'],
-    // offset: 80,
+    offset: 120,
   })
 
   onNewDesktopLyricProcess(({ event }) => {

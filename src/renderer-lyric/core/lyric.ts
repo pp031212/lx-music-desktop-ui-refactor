@@ -10,6 +10,7 @@ export const init = () => {
     shadowContent: true,
     activeLineClassName: 'active',
     rate: setting['player.playbackRate'],
+    offset: 120,
     isVertical: setting['desktopLyric.direction'] == 'vertical',
     onPlay(line, text) {
       setText(text, Math.max(line, 0))

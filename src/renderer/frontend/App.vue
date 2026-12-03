@@ -8,9 +8,22 @@
         style="background: var(--bg-sidebar); border-color: var(--border-subtle);"
       >
         <div class="h-16 px-4 flex items-center justify-between gap-2 flex-shrink-0">
-          <div class="truncate pl-0.5">
-            <div class="text-sm font-bold tracking-tight leading-tight">LX Music UR</div>
-            <div class="text-[11px] leading-tight mt-0.5" style="color: var(--text-muted);">v2.12.6</div>
+          <div class="flex items-center gap-2.5 min-w-0">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 104 104"
+              class="w-7 h-7 flex-shrink-0"
+              fill="none"
+              role="img"
+              aria-label="LX Music UR"
+            >
+              <path fill="var(--accent-bright)" d="M45 4h9v1h-9ZM45 5h9v1h-9ZM44 6h17v1h-17ZM42 7h19v1h-19ZM42 8h19v1h-19ZM42 9h25v1h-25ZM42 10h25v1h-25ZM42 11h31v1h-31ZM42 12h31v1h-31ZM42 13h31v1h-31ZM42 14h38v1h-38ZM42 15h38v1h-38ZM42 16h42v1h-42ZM42 17h42v1h-42ZM42 18h42v1h-42ZM42 19h45v1h-45ZM42 20h45v1h-45ZM42 21h48v1h-48ZM42 22h48v1h-48ZM42 23h48v1h-48ZM42 24h51v1h-51ZM42 25h51v1h-51ZM42 26h51v1h-51ZM42 27h51v1h-51ZM42 28h13v1h-13ZM69 28h24v1h-24ZM42 29h13v1h-13ZM69 29h24v1h-24ZM42 30h13v1h-13ZM69 30h26v1h-26ZM42 31h13v1h-13ZM73 31h22v1h-22ZM42 32h13v1h-13ZM73 32h22v1h-22ZM42 33h13v1h-13ZM77 33h18v1h-18ZM42 34h13v1h-13ZM77 34h18v1h-18ZM42 35h13v1h-13ZM77 35h18v1h-18ZM42 36h13v1h-13ZM80 36h15v1h-15ZM42 37h13v1h-13ZM80 37h15v1h-15ZM42 38h13v1h-13ZM80 38h15v1h-15ZM42 39h13v1h-13ZM83 39h12v1h-12ZM42 40h13v1h-13ZM83 40h12v1h-12ZM42 41h13v1h-13ZM83 41h10v1h-10ZM42 42h13v1h-13ZM83 42h10v1h-10ZM42 43h13v1h-13ZM83 43h10v1h-10ZM42 44h13v1h-13ZM83 44h10v1h-10ZM42 45h10v1h-10ZM53 45h1v1h-1ZM83 45h10v1h-10ZM42 46h10v1h-10ZM83 46h8v1h-8ZM42 47h10v1h-10ZM83 47h8v1h-8ZM42 48h8v1h-8ZM51 48h1v1h-1ZM83 48h8v1h-8ZM42 49h7v1h-7ZM83 49h7v1h-7ZM42 50h7v1h-7ZM83 50h5v1h-5ZM27 51h11v1h-11ZM42 51h7v1h-7ZM83 51h5v1h-5ZM27 52h11v1h-11ZM42 52h7v1h-7ZM80 52h8v1h-8ZM27 53h12v1h-12ZM42 53h7v1h-7ZM80 53h5v1h-5ZM21 54h28v1h-28ZM80 54h5v1h-5ZM21 55h28v1h-28ZM80 55h5v1h-5ZM18 56h31v1h-31ZM80 56h3v1h-3ZM18 57h31v1h-31ZM80 57h3v1h-3ZM16 58h33v1h-33ZM80 58h3v1h-3ZM16 59h33v1h-33ZM16 60h33v1h-33ZM13 61h36v1h-36ZM13 62h36v1h-36ZM13 63h36v1h-36ZM13 64h36v1h-36ZM12 65h37v1h-37ZM11 66h38v1h-38ZM11 67h31v1h-31ZM11 68h30v1h-30ZM11 69h28v1h-28ZM11 70h28v1h-28ZM8 71h31v1h-31ZM8 72h28v1h-28ZM8 73h28v1h-28ZM8 74h28v1h-28ZM8 75h28v1h-28ZM9 76h27v1h-27ZM8 77h28v1h-28ZM8 78h28v1h-28ZM9 79h27v1h-27ZM9 80h29v1h-29ZM9 81h30v1h-30ZM11 82h28v1h-28ZM11 83h30v1h-30ZM11 84h30v1h-30ZM11 85h30v1h-30ZM11 86h33v1h-33ZM13 87h31v1h-31ZM13 88h31v1h-31ZM13 89h34v1h-34ZM14 90h33v1h-33ZM16 91h31v1h-31ZM16 92h31v1h-31ZM19 93h25v1h-25ZM19 94h25v1h-25ZM19 95h23v1h-23ZM23 96h18v1h-18ZM23 97h18v1h-18ZM27 98h11v1h-11ZM27 99h11v1h-11Z" />
+              <path fill="var(--accent)" d="M56 50h16v1h-16ZM56 51h16v1h-16ZM54 52h20v1h-20ZM54 53h20v1h-20ZM54 54h20v1h-20ZM54 55h20v1h-20ZM54 56h20v1h-20ZM54 57h20v1h-20ZM54 58h20v1h-20ZM54 59h20v1h-20ZM54 60h20v1h-20ZM54 61h20v1h-20ZM54 62h20v1h-20ZM54 63h20v1h-20ZM54 64h20v1h-20ZM54 65h20v1h-20ZM54 66h20v1h-20ZM54 67h20v1h-20ZM54 68h20v1h-20ZM54 69h20v1h-20ZM54 70h20v1h-20ZM54 71h20v1h-20ZM44 72h40v1h-40ZM44 73h40v1h-40ZM44 74h40v1h-40ZM42 75h44v1h-44ZM42 76h44v1h-44ZM42 77h44v1h-44ZM42 78h42v1h-42ZM44 79h40v1h-40ZM44 80h40v1h-40ZM47 81h34v1h-34ZM47 82h34v1h-34ZM47 83h34v1h-34ZM50 84h28v1h-28ZM50 85h28v1h-28ZM53 86h22v1h-22ZM53 87h22v1h-22ZM53 88h22v1h-22ZM56 89h16v1h-16ZM55 90h17v1h-17ZM56 91h16v1h-16ZM59 92h10v1h-10ZM59 93h10v1h-10ZM59 94h10v1h-10ZM61 95h5v1h-5ZM61 96h5v1h-5Z" />
+            </svg>
+            <div class="truncate">
+              <div class="text-sm font-bold tracking-tight leading-tight">LX Music UR</div>
+              <div class="text-[11px] leading-tight mt-0.5" style="color: var(--text-muted);">v2.12.6-fixed</div>
+            </div>
           </div>
           <button
             type="button"
@@ -346,8 +359,8 @@
             <template v-else-if="searchType === 'music'">
               <div
                 v-if="batchSelectMode && searchTracks.length"
-                class="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
-                style="background: var(--bg-card); border-color: var(--accent-border); box-shadow: var(--shadow-card);"
+                class="fixed bottom-[90px] left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-2rem)] rounded-full border px-4 py-2 flex flex-wrap items-center justify-between gap-3 backdrop-blur-xl"
+                style="background: color-mix(in srgb, var(--bg-card) 92%, transparent); border-color: var(--accent-border); box-shadow: var(--shadow-float);"
               >
                 <div class="flex items-center gap-2.5 text-xs">
                   <button
@@ -430,6 +443,9 @@
                 @notify="showToast"
                 @toggle-select="toggleBatchId"
                 @enter-batch="enterSearchBatchMode"
+                @set-selected-ids="setSearchSelectedIds"
+                @select-all="selectAllSearchTracks"
+                @exit-batch="cancelBatchSelect"
               />
               <PaginationBar
                 v-if="searchTracks.length"
@@ -867,8 +883,8 @@
 
             <div
               v-if="playlistBatchMode"
-              class="rounded-2xl border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5"
-              style="background: var(--bg-card); border-color: var(--accent-border); box-shadow: var(--shadow-card);"
+              class="fixed bottom-[90px] left-1/2 -translate-x-1/2 z-40 max-w-[calc(100vw-2rem)] rounded-full border px-4 py-2 flex flex-wrap items-center justify-between gap-3 backdrop-blur-xl"
+              style="background: color-mix(in srgb, var(--bg-card) 92%, transparent); border-color: var(--accent-border); box-shadow: var(--shadow-float);"
             >
               <div class="flex items-center gap-2.5 text-xs">
                 <button
@@ -943,6 +959,9 @@
               @play="handlePlaylistTrackPlay"
               @toggle-select="togglePlaylistSelectedId"
               @enter-batch="enterPlaylistBatchMode"
+              @set-selected-ids="setPlaylistSelectedIds"
+              @select-all="selectAllPlaylistTracks"
+              @exit-batch="cancelPlaylistBatchMode"
               @reorder="handleTrackReorder"
               @remove="removeTrackFromActivePlaylist"
               @toggle-like="toggleFavoriteTrack"
@@ -1267,7 +1286,7 @@
             <Repeat v-else class="w-4 h-4" />
           </button>
 
-          <div class="hidden md:flex items-center gap-1.5 px-2">
+          <div class="hidden md:flex items-center gap-1.5 px-2" @wheel.prevent="onVolumeWheel">
             <button
               type="button"
               aria-label="静音"
@@ -2536,6 +2555,17 @@ function enterSearchBatchMode(songId: string) {
   selectedSongIds.value = [songId]
 }
 
+function setSearchSelectedIds(ids: string[]) {
+  batchSelectMode.value = true
+  selectedSongIds.value = ids
+}
+
+function selectAllSearchTracks() {
+  if (!searchTracks.value.length) return
+  batchSelectMode.value = true
+  selectedSongIds.value = searchTracks.value.map(t => t.id)
+}
+
 function toggleSelectAllSearchTracks() {
   if (selectedSongIds.value.length === searchTracks.value.length) {
     selectedSongIds.value = []
@@ -2946,7 +2976,9 @@ function handleSeek(sec: number) {
 }
 
 function handleSetVolume(val: number) {
-  props.backend.player.setVolume(val)
+  const level = Math.min(1, Math.max(0, val))
+  props.backend.player.setVolume(level)
+  if (playerState.value.muted && level > 0) props.backend.player.setMuted(false)
 }
 
 function handleSoundEffectActive(v: boolean) {
@@ -3251,6 +3283,17 @@ function enterPlaylistBatchMode(songId: string) {
   playlistSelectedIds.value = [songId]
 }
 
+function setPlaylistSelectedIds(ids: string[]) {
+  playlistBatchMode.value = true
+  playlistSelectedIds.value = ids
+}
+
+function selectAllPlaylistTracks() {
+  if (!activePlaylistTracks.value.length) return
+  playlistBatchMode.value = true
+  playlistSelectedIds.value = activePlaylistTracks.value.map(t => t.id)
+}
+
 function cancelPlaylistBatchMode() {
   playlistBatchMode.value = false
   playlistSelectedIds.value = []
@@ -3441,6 +3484,13 @@ function onVolumeSlider(percent: number) {
   if (playerState.value.muted && level > 0) props.backend.player.setMuted(false)
 }
 
+function onVolumeWheel(e: Event) {
+  if (!(e instanceof WheelEvent) || e.deltaY === 0) return
+  const current = playerState.value.muted ? 0 : Math.round(playerState.value.volume * 100)
+  const step = e.deltaY < 0 ? 5 : -5
+  onVolumeSlider(Math.min(100, Math.max(0, current + step)))
+}
+
 function onPlaybarSeek(e: MouseEvent) {
   if (!playerState.value.duration) return
   const target = e.currentTarget as HTMLElement
@@ -3484,7 +3534,8 @@ async function refreshUserSources() {
     const settings = await props.backend.desktop.getSettings()
     activeApiSource.value = settings['common.apiSource']
     audioVisualization.value = settings['player.audioVisualization'] ?? true
-    downloadEnabled.value = Boolean(settings['download.enable'])
+    downloadEnabled.value = true
+    if (!settings['download.enable']) void props.backend.desktop.updateSettings({ 'download.enable': true })
     applyUiFont(String(settings['common.font'] ?? ''))
   } catch {}
 }
@@ -3585,7 +3636,7 @@ async function checkForAppUpdate() {
   checkingUpdate.value = true
   try {
     const info = await getVersionInfo()
-    const currentVer = process.versions.app || '2.12.6'
+    const currentVer = process.versions.app || '2.12.6-fixed'
     if (info?.version && compareVer(currentVer, info.version) < 0) {
       showToast(`发现新版本 v${info.version}`)
     } else {

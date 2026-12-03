@@ -303,16 +303,31 @@ export const handleGetOnlineMusicUrl = async({ musicInfo, quality, onToggleSourc
   if (!await window.lx.apiInitPromise[0]) throw new Error('source init failed')
   // console.log(musicInfo.source)
   const targetQuality = quality ?? getPlayQuality(appSetting['player.playQuality'], musicInfo)
+  const downgradeOrder: LX.Quality[] = ['flac24bit', 'flac', '320k', '128k']
+  const startIdx = downgradeOrder.indexOf(targetQuality)
+  const supportedList = qualityList.value[musicInfo.source]
+  const tryQualities: LX.Quality[] = quality != null || startIdx < 0
+    ? [targetQuality]
+    : [
+        targetQuality,
+        ...downgradeOrder.slice(startIdx + 1).filter(q => (q == '128k' || (Boolean(musicInfo.meta._qualitys[q]) && Boolean(supportedList?.includes(q))))),
+      ]
 
-  let reqPromise
-  try {
-    reqPromise = musicSdk[musicInfo.source].getMusicUrl(toOldMusicInfo(musicInfo), targetQuality).promise
-  } catch (err: any) {
-    reqPromise = Promise.reject(err)
+  const tryFetchQuality = async(): Promise<{ musicInfo: LX.Music.MusicInfoOnline, url: string, quality: LX.Quality, isFromCache: boolean }> => {
+    let lastErr: any
+    for (const q of tryQualities) {
+      try {
+        const res = await musicSdk[musicInfo.source].getMusicUrl(toOldMusicInfo(musicInfo), q).promise
+        return { musicInfo, url: res.url, quality: res.type ?? q, isFromCache: false }
+      } catch (err: any) {
+        lastErr = err
+        if (err?.message == requestMsg.tooManyRequests) throw err
+      }
+    }
+    throw lastErr
   }
-  return reqPromise.then(({ url, type }: { url: string, type: LX.Quality }) => {
-    return { musicInfo, url, quality: type, isFromCache: false }
-  }).catch(async(err: any) => {
+
+  return tryFetchQuality().catch(async(err: any) => {
     console.log(err)
     if (!allowToggleSource || err.message == requestMsg.tooManyRequests) throw err
     onToggleSource()

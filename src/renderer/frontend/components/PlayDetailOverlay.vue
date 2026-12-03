@@ -202,7 +202,7 @@
                 :data-lrc-idx="idx"
                 class="leading-relaxed break-words will-change-transform"
                 :class="[
-                  lrcFontWeight ? 'font-semibold' : 'font-normal',
+                  lrcFontWeight ? 'font-bold' : 'font-normal',
                   lrcSelectMode ? 'cursor-text' : 'cursor-pointer',
                   idx === displayLyricIndex ? 'text-white' : lrcScrubbing && idx === lrcScrubIndex ? 'text-white/85' : 'text-white/45 hover:text-white/75',
                 ]"
@@ -211,7 +211,7 @@
                   transformOrigin: lrcAlign === 'center' ? 'center center' : 'left center',
                   transform: idx === displayLyricIndex ? 'scale(1.12)' : 'scale(1)',
                   opacity: idx === displayLyricIndex ? 1 : lrcScrubbing && idx === lrcScrubIndex ? 0.9 : Math.abs(Number(idx) - displayLyricIndex) === 1 ? 0.56 : 0.36,
-                  transition: 'transform 520ms cubic-bezier(0.25, 0.1, 0.25, 1), opacity 420ms ease, color 420ms ease',
+                  transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, color 180ms ease',
                 }"
                 @dblclick="onLyricLineClick(line, Number(idx))"
               >
@@ -223,14 +223,15 @@
                     :style="wordSweepStyle(w, Number(idx))"
                   >{{ w.text }}</span>
                 </div>
-                <div v-else>{{ line.text }}</div>
+                <div v-else>{{ stripWordTags(line.text) }}</div>
                 <template v-if="line.extendedLyrics && line.extendedLyrics.length">
                   <div
                     v-for="(ext, extIdx) in line.extendedLyrics"
                     :key="String(extIdx)"
-                    class="text-[0.72em] font-normal opacity-75 mt-1"
+                    class="text-[0.72em] opacity-75 mt-1"
+                    :class="lrcFontWeight ? 'font-semibold' : 'font-normal'"
                   >
-                    {{ ext }}
+                    {{ stripWordTags(ext) }}
                   </div>
                 </template>
               </div>
@@ -417,7 +418,7 @@
         </div>
 
         <div class="flex-1 flex items-center justify-end gap-1.5 sm:gap-2 relative min-w-0">
-          <div class="hidden md:flex items-center gap-1.5 px-1.5">
+          <div class="hidden md:flex items-center gap-1.5 px-1.5" @wheel.prevent="onVolumeWheel">
             <button
               type="button"
               aria-label="静音"
@@ -432,10 +433,13 @@
               min="0"
               max="100"
               :value="muted ? 0 : Math.round(volume * 100)"
-              class="w-16 h-4 cursor-pointer"
+              class="w-20 h-4 cursor-pointer"
               :style="{ '--range-pct': `${muted ? 0 : Math.round(volume * 100)}%`, '--range-fill': 'var(--accent-bright)', '--range-track': 'rgba(255, 255, 255, 0.22)' }"
               @input="emit('set-volume', Number(($event.target as HTMLInputElement).value) / 100)"
             >
+            <span class="text-[11px] tabular-nums w-8 text-right select-none text-white/75">
+              {{ muted ? 0 : Math.round(volume * 100) }}%
+            </span>
           </div>
 
           <button
@@ -547,10 +551,6 @@
               <button type="button" class="w-full px-2 py-1.5 rounded-xl hover:bg-white/10 flex items-center justify-between text-left" @click="emit('toggle-desktop-lrc')">
                 <span class="flex items-center gap-2"><Subtitles class="w-3.5 h-3.5" /> 桌面歌词</span>
                 <span :style="desktopLrc ? { color: 'var(--accent-bright)' } : { color: 'rgba(255,255,255,0.5)' }">{{ desktopLrc ? '开' : '关' }}</span>
-              </button>
-              <button type="button" class="w-full px-2 py-1.5 rounded-xl hover:bg-white/10 flex items-center justify-between text-left" @click="settingsOpen = false; emit('open-sound-effect')">
-                <span class="flex items-center gap-2"><AudioWaveform class="w-3.5 h-3.5" /> 音效设置</span>
-                <span class="text-white/55">→</span>
               </button>
               <button type="button" class="w-full px-2 py-1.5 rounded-xl hover:bg-white/10 flex items-center gap-2 text-left text-white/85" @click="copyAllLyrics">
                 <ClipboardCopy class="w-3.5 h-3.5" /> 复制完整歌词
@@ -699,9 +699,23 @@ const commentsBox = ref<HTMLElement | null>(null)
 const commentsHasMore = computed(() => commentPage.value < commentMaxPage.value)
 const settingsOpen = ref(false)
 const lrcFontSize = ref(22)
-const lrcFontWeight = computed(() => Boolean(appSetting['playDetail.style.fontWeight']))
+const lrcFontWeight = computed(() => appSetting['playDetail.style.fontWeight'] ?? true)
+function stripWordTags(text: string): string {
+  return text.replace(/<\d+,\d+(?:,\d+)?>/g, '')
+}
+
 function toggleLrcFontWeight() {
-  updateSetting({ 'playDetail.style.fontWeight': !lrcFontWeight.value })
+  const next = !lrcFontWeight.value
+  appSetting['playDetail.style.fontWeight'] = next
+  updateSetting({ 'playDetail.style.fontWeight': next })
+}
+
+function onVolumeWheel(e: Event) {
+  if (!(e instanceof WheelEvent) || e.deltaY === 0) return
+  const current = props.muted ? 0 : Math.round(props.volume * 100)
+  const step = e.deltaY < 0 ? 5 : -5
+  const next = Math.min(100, Math.max(0, current + step))
+  emit('set-volume', next / 100)
 }
 const lrcAlign = ref<'left' | 'center'>('left')
 const lrcSelectMode = ref(false)
@@ -1022,7 +1036,7 @@ function startWordClock() {
   wordClockRaf = requestAnimationFrame(tick)
 }
 
-watch(() => [props.open, props.playing, activeTab.value, props.trackId, isWordLyricEnabled.value], () => {
+watch(() => [props.open, props.playing, activeTab.value, props.trackId, isWordLyricEnabled.value, parsedWordLines.value.length], () => {
   startWordClock()
 }, { immediate: true })
 

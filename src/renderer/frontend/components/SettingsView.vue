@@ -334,7 +334,7 @@
               style="background: var(--bg-elevated); border-color: var(--border-subtle); color: var(--text-primary);"
               @change="handleDesktopLyricFontChange"
             >
-              <option value="">跟随系统默认</option>
+              <option value="">默认（内置 Poppins + 系统字体）</option>
               <option v-for="font in systemFonts" :key="font" :value="font">
                 {{ font }}
               </option>
@@ -354,6 +354,7 @@
               :value="Number(settings['desktopLyric.style.fontSize'] ?? 20)"
               class="w-40 h-4 cursor-pointer"
               :style="{ '--range-pct': `${((Number(settings['desktopLyric.style.fontSize'] ?? 20) - 12) / 36) * 100}%` }"
+              @input="handleLyricFontSize"
               @change="handleLyricFontSize"
             >
           </div>
@@ -371,19 +372,24 @@
               :value="Number(settings['desktopLyric.style.opacity'] ?? 95)"
               class="w-40 h-4 cursor-pointer"
               :style="{ '--range-pct': `${((Number(settings['desktopLyric.style.opacity'] ?? 95) - 20) / 80) * 100}%` }"
+              @input="handleLyricOpacity"
               @change="handleLyricOpacity"
             >
           </div>
 
           <div class="pt-3 border-t flex flex-wrap items-center justify-between gap-4" style="border-color: var(--border-subtle);">
-            <div class="text-sm font-medium">歌词配色</div>
+            <div>
+              <div class="text-sm font-medium">歌词配色</div>
+              <div class="text-xs mt-0.5" style="color: var(--text-secondary);">实时调整桌面歌词当前高亮行与副行/未播歌词颜色</div>
+            </div>
             <div class="flex items-center gap-4 text-xs">
               <label class="flex items-center gap-2 cursor-pointer" style="color: var(--text-secondary);">
                 <span>已播颜色</span>
                 <input
                   type="color"
-                  :value="rgbaToHex(String(settings['desktopLyric.style.lyricPlayedColor'] ?? 'rgba(7, 197, 86, 1)'))"
+                  :value="rgbaToHex(String(settings['desktopLyric.style.lyricPlayedColor'] ?? ''), '#56b4ff')"
                   class="w-7 h-7 rounded-lg border-0 bg-transparent cursor-pointer"
+                  @input="handlePlayedColor"
                   @change="handlePlayedColor"
                 >
               </label>
@@ -391,8 +397,9 @@
                 <span>未播颜色</span>
                 <input
                   type="color"
-                  :value="rgbaToHex(String(settings['desktopLyric.style.lyricUnplayColor'] ?? 'rgba(255, 255, 255, 1)'))"
+                  :value="rgbaToHex(String(settings['desktopLyric.style.lyricUnplayColor'] ?? ''), '#ffffff')"
                   class="w-7 h-7 rounded-lg border-0 bg-transparent cursor-pointer"
+                  @input="handleUnplayColor"
                   @change="handleUnplayColor"
                 >
               </label>
@@ -407,27 +414,7 @@
           class="py-4 border-b space-y-4"
           style="border-color: var(--border-subtle);"
         >
-          <div class="flex items-center justify-between gap-4">
-            <div>
-              <div class="text-sm font-medium">启用下载功能</div>
-              <div class="text-xs mt-0.5" style="color: var(--text-secondary);">允许在歌曲列表和详情页将音乐下载到本地</div>
-            </div>
-            <button
-              type="button"
-              role="switch"
-              :aria-checked="Boolean(settings['download.enable'])"
-              class="w-11 h-6 rounded-full p-0.5 transition-colors cursor-pointer flex-shrink-0"
-              :style="{ background: settings['download.enable'] ? 'var(--accent)' : 'var(--bg-elevated)' }"
-              @click="toggleBool('download.enable')"
-            >
-              <span
-                class="block w-5 h-5 rounded-full bg-white shadow transition-transform"
-                :class="settings['download.enable'] ? 'translate-x-5' : 'translate-x-0'"
-              />
-            </button>
-          </div>
-
-          <div class="pt-3 border-t space-y-2" style="border-color: var(--border-subtle);">
+          <div class="space-y-2">
             <div class="text-sm font-medium">下载保存目录</div>
             <div class="flex items-center gap-2">
               <div
@@ -906,15 +893,38 @@
         </section>
 
         <section
-          class="pt-5 border-t space-y-2"
+          class="pt-5 border-t space-y-3"
           style="border-color: var(--border-subtle);"
         >
           <div class="flex items-center justify-between">
             <div class="text-sm font-bold">LX Music UR</div>
-            <span class="text-xs px-2.5 py-0.5 rounded-full font-medium" style="background: var(--accent-soft); color: var(--accent);">v2.12.6</span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-medium" style="background: var(--accent-soft); color: var(--accent);">v2.12.6-fixed</span>
           </div>
           <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
-            基于开源项目 lx-music-desktop 重构的现代化桌面端前端（Vue 3 + Tailwind CSS + Lucide），保留完整多音源播放、歌词、评论与下载能力。
+            基于开源项目 lx-music-desktop 进行前端重构的桌面端音乐播放器（Vue 3 + Tailwind CSS + Lucide），保留完整的多音源播放、歌单管理、歌词显示与本地下载能力，带来更轻盈现代的桌面听歌体验。
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <button
+              type="button"
+              class="h-8 px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              style="border-color: var(--accent-border); color: var(--accent);"
+              @click="openExternalLink('https://github.com/pp031212/lx-music-desktop-ui-refactor')"
+            >
+              <span>本项目 GitHub</span>
+              <ExternalLink class="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              class="h-8 px-3 rounded-full border text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+              style="border-color: var(--border-subtle); color: var(--text-primary);"
+              @click="openExternalLink('https://github.com/lyswhut/lx-music-desktop')"
+            >
+              <span>原项目 lx-music-desktop</span>
+              <ExternalLink class="w-3.5 h-3.5" />
+            </button>
+          </div>
+          <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
+            衷心感谢原项目作者 lyswhut 及所有开源社区贡献者的长期维护与无私分享，正是有了稳定强大的底层架构，才让这次前端重构成为可能；同时也感谢每一位下载使用、提出建议与反馈问题的朋友。
           </p>
         </section>
       </template>
@@ -923,10 +933,11 @@
 </template>
 
 <script setup lang="ts">
-import { Sliders, Music2, Subtitles, Download, Keyboard, Globe, Database, PlugZap, X } from 'lucide-vue-next'
+import { Sliders, Music2, Subtitles, Download, Keyboard, Globe, Database, PlugZap, X, ExternalLink } from 'lucide-vue-next'
 import { computed, onMounted, reactive, ref } from 'vue'
 import type { LxBackend } from '@renderer/backend'
 import defaultHotKey from '@common/defaultHotKey'
+import { openUrl } from '@common/utils/electron'
 import { allHotKeys, clearCache, getCacheSize, getHotKeyConfig, getSystemFonts, hotKeySetConfig, hotKeySetEnable, openDirInExplorer } from '@renderer/utils/ipc'
 
 const props = defineProps<{
@@ -989,7 +1000,6 @@ type BoolSettingKey =
   | 'desktopLyric.isAlwaysOnTop'
   | 'desktopLyric.fullscreenHide'
   | 'desktopLyric.pauseHide'
-  | 'download.enable'
   | 'download.isSavePathGroupByListName'
   | 'download.skipExistFile'
   | 'download.isEmbedPic'
@@ -1314,27 +1324,36 @@ function hexToRgba(hex: string): string {
   return `rgba(${r}, ${g}, ${b}, 1)`
 }
 
-function rgbaToHex(rgba: string): string {
-  if (rgba.startsWith('#') && rgba.length === 7) return rgba
-  const m = rgba.match(/\d+/g)
-  if (!m || m.length < 3) return '#10b981'
+function rgbaToHex(rgba: string, fallback = '#56b4ff'): string {
+  const trimmed = rgba.trim()
+  if (trimmed.startsWith('#') && trimmed.length === 7) return trimmed
+  const m = trimmed.match(/\d+/g)
+  if (!m || m.length < 3) return fallback
   const toHex = (n: string) => Math.min(255, Math.max(0, Number(n))).toString(16).padStart(2, '0')
   return `#${toHex(m[0])}${toHex(m[1])}${toHex(m[2])}`
 }
 
 function handlePlayedColor(e: Event) {
   const hex = (e.target as HTMLInputElement).value
-  void setField('desktopLyric.style.lyricPlayedColor', hexToRgba(hex))
+  const rgba = hexToRgba(hex)
+  void setField('desktopLyric.style.lyricPlayedColor', rgba)
+  try { localStorage.setItem('lx-ur-desktop-lyric-played-color', rgba) } catch {}
 }
 
 function handleUnplayColor(e: Event) {
   const hex = (e.target as HTMLInputElement).value
-  void setField('desktopLyric.style.lyricUnplayColor', hexToRgba(hex))
+  const rgba = hexToRgba(hex)
+  void setField('desktopLyric.style.lyricUnplayColor', rgba)
+  try { localStorage.setItem('lx-ur-desktop-lyric-unplay-color', rgba) } catch {}
 }
 
 function handleMaxDownloadNum(e: Event) {
   const val = Number((e.target as HTMLInputElement).value)
   void setField('download.maxDownloadNum', val)
+}
+
+function openExternalLink(url: string) {
+  void openUrl(url)
 }
 
 async function chooseDownloadDir() {

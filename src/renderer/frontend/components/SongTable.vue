@@ -16,13 +16,8 @@
           dragFromIndex === idx ? 'opacity-40 scale-[0.99]' : '',
           sortable && !batchMode ? 'active:cursor-grabbing' : '',
         ]"
-        :style="song.id === currentSongId ? 'background: var(--accent-soft);' : 'background: transparent;'"
+        :style="(batchMode && selectedIds.includes(song.id)) || song.id === currentSongId ? 'background: var(--accent-soft);' : 'background: transparent;'"
         @click="handleRowClick(song, Number(idx), $event)"
-        @pointerdown="onRowPointerDown(song, $event)"
-        @pointermove="onRowPointerMove($event)"
-        @pointerup="cancelLongPress"
-        @pointercancel="cancelLongPress"
-        @pointerleave="cancelLongPress"
         @contextmenu.prevent="openMenuAtCursor(song, $event)"
         @dragstart="onDragStart(Number(idx), $event)"
         @dragover.prevent="onDragOver(Number(idx), $event)"
@@ -45,7 +40,7 @@
             type="checkbox"
             :checked="selectedIds.includes(song.id)"
             class="w-4 h-4 rounded cursor-pointer flex-shrink-0"
-            @click.stop="emit('toggle-select', song.id)"
+            @click.stop="handleCheckboxClick(song, Number(idx), $event)"
           >
           <div
             v-else
@@ -192,6 +187,16 @@
           <Copy class="w-3.5 h-3.5 flex-shrink-0" style="color: var(--text-secondary);" />
           <span>复制歌曲信息</span>
         </button>
+        <button
+          v-if="longPressBatch && !batchMode"
+          type="button"
+          class="w-full px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-2.5 cursor-pointer transition-colors hover:bg-black/5 dark:hover:bg-white/10"
+          style="color: var(--text-primary);"
+          @click="triggerMenuAction('enter-batch')"
+        >
+          <CheckSquare class="w-3.5 h-3.5 flex-shrink-0" style="color: var(--text-secondary);" />
+          <span>批量选择</span>
+        </button>
         <template v-if="removable">
           <div class="my-1 border-t" style="border-color: var(--border-subtle);" />
           <button
@@ -209,7 +214,7 @@
 </template>
 
 <script setup lang="ts">
-import { Heart, MoreHorizontal, ListEnd, ListPlus, Download, Copy, Trash2, GripVertical } from 'lucide-vue-next'
+import { Heart, MoreHorizontal, ListEnd, ListPlus, Download, Copy, Trash2, GripVertical, CheckSquare } from 'lucide-vue-next'
 import { nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { copyText, getCoverGradient, getQualityBadge, getSourceMeta } from '../sources'
 import { getCachedCover, requestLazyCover } from '../coverLoader'
@@ -250,6 +255,9 @@ const emit = defineEmits<{
   (e: 'reorder', fromIndex: number, toIndex: number): void
   (e: 'toggle-select', id: string): void
   (e: 'enter-batch', id: string): void
+  (e: 'set-selected-ids', ids: string[]): void
+  (e: 'select-all'): void
+  (e: 'exit-batch'): void
   (e: 'notify', msg: string): void
 }>()
 
@@ -267,7 +275,7 @@ function closeMenu() {
 
 function positionMenu(anchorX: number, anchorY: number) {
   const menuW = 180
-  const menuH = props.removable ? 216 : 172
+  const menuH = (props.removable ? 216 : 172) + (props.longPressBatch && !props.batchMode ? 36 : 0)
   const x = Math.max(8, Math.min(anchorX, window.innerWidth - menuW - 8))
   const y = anchorY + menuH > window.innerHeight - 12
     ? Math.max(8, anchorY - menuH - 6)
@@ -291,7 +299,22 @@ function openMenuAtCursor(song: LX.Music.MusicInfo, e: MouseEvent) {
   menuSong.value = song
 }
 
-function triggerMenuAction(action: 'play-later' | 'add-to-playlist' | 'download' | 'copy-info' | 'remove') {
+const lastAnchorIndex = ref<number | null>(null)
+
+function selectRangeTo(index: number) {
+  const anchor = lastAnchorIndex.value ?? index
+  const start = Math.min(anchor, index)
+  const end = Math.max(anchor, index)
+  const nextSet = new Set(props.batchMode ? props.selectedIds : [])
+  for (let i = start; i <= end; i++) {
+    const item = props.songs[i]
+    if (item) nextSet.add(item.id)
+  }
+  emit('set-selected-ids', Array.from(nextSet))
+  lastAnchorIndex.value = index
+}
+
+function triggerMenuAction(action: 'play-later' | 'add-to-playlist' | 'download' | 'copy-info' | 'enter-batch' | 'remove') {
   const target = menuSong.value
   closeMenu()
   if (!target) return
@@ -302,57 +325,55 @@ function triggerMenuAction(action: 'play-later' | 'add-to-playlist' | 'download'
     const info = target.singer ? `${target.name} - ${target.singer}` : target.name
     copyText(info)
     emit('notify', `已复制：${info}`)
+  } else if (action === 'enter-batch') {
+    const idx = props.songs.findIndex((song: LX.Music.MusicInfo) => song.id === target.id)
+    lastAnchorIndex.value = idx >= 0 ? idx : null
+    emit('enter-batch', target.id)
   } else if (action === 'remove') emit('remove', target)
 }
 
-let longPressTimer: ReturnType<typeof setTimeout> | null = null
-let longPressStartX = 0
-let longPressStartY = 0
-let suppressNextClick = false
-
-function cancelLongPress() {
-  if (longPressTimer !== null) {
-    clearTimeout(longPressTimer)
-    longPressTimer = null
+function handleCheckboxClick(song: LX.Music.MusicInfo, index: number, e: MouseEvent) {
+  if (e.shiftKey && lastAnchorIndex.value !== null) {
+    selectRangeTo(index)
+    return
   }
-}
-
-function onRowPointerDown(song: LX.Music.MusicInfo, e: PointerEvent) {
-  if (!props.longPressBatch || props.batchMode || e.button !== 0) return
-  const target = e.target as HTMLElement | null
-  if (target?.closest('button, input')) return
-  cancelLongPress()
-  longPressStartX = e.clientX
-  longPressStartY = e.clientY
-  longPressTimer = setTimeout(() => {
-    longPressTimer = null
-    suppressNextClick = true
-    closeMenu()
-    emit('enter-batch', song.id)
-  }, 450)
-}
-
-function onRowPointerMove(e: PointerEvent) {
-  if (longPressTimer === null) return
-  if (Math.abs(e.clientX - longPressStartX) > 6 || Math.abs(e.clientY - longPressStartY) > 6) {
-    cancelLongPress()
-  }
+  lastAnchorIndex.value = index
+  emit('toggle-select', song.id)
 }
 
 function handleRowClick(song: LX.Music.MusicInfo, index: number, e: MouseEvent) {
-  if (suppressNextClick) {
-    suppressNextClick = false
-    return
-  }
   const target = e.target as HTMLElement | null
   if (target?.closest('button, input')) return
   closeMenu()
-  if (props.batchMode) emit('toggle-select', song.id)
-  else emit('play', song, index)
+
+  if (props.longPressBatch) {
+    if (props.batchMode) {
+      if (e.shiftKey && lastAnchorIndex.value !== null) {
+        selectRangeTo(index)
+      } else {
+        lastAnchorIndex.value = index
+        emit('toggle-select', song.id)
+      }
+      return
+    }
+    if (e.ctrlKey || e.metaKey) {
+      e.preventDefault()
+      lastAnchorIndex.value = index
+      emit('enter-batch', song.id)
+      return
+    }
+    if (e.shiftKey) {
+      e.preventDefault()
+      selectRangeTo(index)
+      return
+    }
+  }
+
+  lastAnchorIndex.value = index
+  emit('play', song, index)
 }
 
 function onDragStart(idx: number, e: DragEvent) {
-  cancelLongPress()
   if (!props.sortable || props.batchMode) return
   closeMenu()
   dragFromIndex.value = idx
@@ -397,7 +418,24 @@ function handleGlobalOutsideClick(e: MouseEvent) {
 }
 
 function handleGlobalKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && menuSong.value) closeMenu()
+  if (e.key === 'Escape') {
+    if (menuSong.value) {
+      closeMenu()
+      return
+    }
+    if (props.batchMode) {
+      emit('exit-batch')
+    }
+    return
+  }
+  if (props.batchMode && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a') {
+    const active = document.activeElement as HTMLElement | null
+    if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' || active.isContentEditable)) {
+      return
+    }
+    e.preventDefault()
+    emit('select-all')
+  }
 }
 
 const rowsContainerRef = ref<HTMLElement | null>(null)
@@ -436,7 +474,12 @@ function observeVisibleRows() {
 
 watch(() => props.songs, () => {
   closeMenu()
+  lastAnchorIndex.value = null
   void nextTick(observeVisibleRows)
+})
+
+watch(() => props.batchMode, (active) => {
+  if (!active) lastAnchorIndex.value = null
 })
 
 onMounted(() => {
@@ -447,7 +490,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  cancelLongPress()
   document.removeEventListener('click', handleGlobalOutsideClick, true)
   window.removeEventListener('keydown', handleGlobalKeydown)
   window.removeEventListener('scroll', closeMenu, true)

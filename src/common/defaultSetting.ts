@@ -25,7 +25,7 @@ const defaultSetting: LX.AppSetting = {
 
   'player.startupAutoPlay': false,
   'player.togglePlayMethod': 'listLoop',
-  'player.playQuality': '128k',
+  'player.playQuality': 'flac24bit',
   'player.isShowTaskProgess': true,
   'player.isShowStatusBarLyric': false,
   'player.volume': 1,
@@ -36,13 +36,13 @@ const defaultSetting: LX.AppSetting = {
   'player.isMaxOutputChannelCount': false,
   'player.mediaDeviceId': 'default',
   'player.isMediaDeviceRemovedStopPlay': false,
-  'player.isShowLyricTranslation': false,
-  'player.isShowLyricRoma': false,
+  'player.isShowLyricTranslation': true,
+  'player.isShowLyricRoma': true,
   'player.isSwapLyricTranslationAndRoma': false,
   'player.isS2t': false,
   'player.isPlayLxlrc': !isMac,
   'player.isSavePlayTime': false,
-  'player.audioVisualization': false,
+  'player.audioVisualization': true,
   'player.waitPlayEndStop': true,
   'player.waitPlayEndStopTime': '',
   'player.autoSkipOnError': true,
@@ -95,7 +95,7 @@ const defaultSetting: LX.AppSetting = {
   'desktopLyric.style.fontSize': 20,
   'desktopLyric.style.lineGap': 15,
   'desktopLyric.style.lyricUnplayColor': 'rgba(255, 255, 255, 1)',
-  'desktopLyric.style.lyricPlayedColor': 'rgba(7, 197, 86, 1)',
+  'desktopLyric.style.lyricPlayedColor': 'rgba(86, 180, 255, 1)',
   'desktopLyric.style.lyricShadowColor': 'rgba(0, 0, 0, 0.18)',
   // 'desktopLyric.style.fontWeight': false,
   'desktopLyric.style.opacity': 95,
@@ -111,13 +111,13 @@ const defaultSetting: LX.AppSetting = {
   'list.addMusicLocationType': 'top',
   'list.actionButtonsVisible': false,
 
-  'download.enable': false,
+  'download.enable': true,
   'download.isSavePathGroupByListName': false,
   'download.savePath': path.join(os.homedir(), 'Downloads'),
   'download.fileName': '歌手 - 歌名',
   'download.maxDownloadNum': 3,
   'download.skipExistFile': true,
-  'download.isDownloadLrc': false,
+  'download.isDownloadLrc': true,
   'download.isDownloadLxLrc': true,
   'download.isDownloadTLrc': false,
   'download.isDownloadRLrc': false,
@@ -165,7 +165,7 @@ const defaultSetting: LX.AppSetting = {
 // 使用新年皮肤
 if (new Date().getMonth() < 2) {
   defaultSetting['theme.id'] = 'happy_new_year'
-  defaultSetting['desktopLyric.style.lyricPlayedColor'] = 'rgba(255, 57, 71, 1)'
+  // Keep UR default sky-blue lyric color
 }
 
 

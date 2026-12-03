@@ -5,7 +5,7 @@
 @font-face {
   font-family: 'LXPoppins';
   src: url('./fonts/poppins.ttf') format('truetype');
-  font-weight: 100 900;
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
 }

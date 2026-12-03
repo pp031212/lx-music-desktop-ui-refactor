@@ -109,16 +109,16 @@
             marginBottom: `${lineGap}px`,
           }"
         >
-          <div>{{ item.text }}</div>
+          <div>{{ stripWordTags(item.text) }}</div>
           <template v-if="item.extendedLyrics && item.extendedLyrics.length">
             <div
               v-for="(ext, extIdx) in item.extendedLyrics"
               :key="String(extIdx)"
               class="lrc-classic-ext"
               :class="isSubBold ? 'is-bold' : ''"
-              :style="{ fontSize: `${Math.max(12, Math.round(fontSize * 0.74))}px` }"
+              :style="{ fontSize: `${Math.max(12, Math.round(fontSize * 0.74))}px`, color: Number(idx) === lyric.line ? playedColor : unplayColor }"
             >
-              {{ ext }}
+              {{ stripWordTags(ext) }}
             </div>
           </template>
         </div>
@@ -164,17 +164,26 @@ const alignMode = computed<'left' | 'center' | 'right'>(() => {
   if (a === 'left' || a === 'right') return a
   return 'center'
 })
-const playedColor = computed(() => setting['desktopLyric.style.lyricPlayedColor'].trim() ? setting['desktopLyric.style.lyricPlayedColor'] : '#56b4ff')
-const unplayColor = computed(() => setting['desktopLyric.style.lyricUnplayColor'].trim() ? setting['desktopLyric.style.lyricUnplayColor'] : '#ffffff')
-const shadowColor = computed(() => setting['desktopLyric.style.lyricShadowColor'].trim() ? setting['desktopLyric.style.lyricShadowColor'] : 'rgba(0, 0, 0, 0.55)')
+const playedColor = computed(() => {
+  const v = (setting['desktopLyric.style.lyricPlayedColor'] ?? '').trim()
+  return v || '#56b4ff'
+})
+const unplayColor = computed(() => {
+  const v = (setting['desktopLyric.style.lyricUnplayColor'] ?? '').trim()
+  return v || '#ffffff'
+})
+const shadowColor = computed(() => {
+  const v = (setting['desktopLyric.style.lyricShadowColor'] ?? '').trim()
+  return v || 'rgba(0, 0, 0, 0.55)'
+})
 const isMainBold = computed(() => Boolean(setting['desktopLyric.style.isFontWeightFont'] || setting['desktopLyric.style.isFontWeightLine']))
 const isSubBold = computed(() => Boolean(setting['desktopLyric.style.isFontWeightExtended']))
 
 const rootStyle = computed<Record<string, string>>(() => {
   const customFont = (setting['desktopLyric.style.font'] ?? '').trim().replace(/^["']|["']$/g, '')
   const fontFamily = customFont
-    ? `"${customFont}", "PingFang SC", "Microsoft YaHei", sans-serif`
-    : '"PingFang SC", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif'
+    ? `"${customFont}", 'LXPoppins', 'Poppins', 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif`
+    : 'LXPoppins, Poppins, Inter, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif'
   return {
     fontFamily,
     opacity: String(opacityRatio.value),
@@ -192,16 +201,20 @@ const fallbackTitle = computed(() => {
 const currentLineObj = computed(() => lyric.lines[lyric.line] ?? null)
 const nextLineObj = computed(() => lyric.lines[lyric.line + 1] ?? null)
 
+function stripWordTags(text: string): string {
+  return text.replace(/<\d+,\d+(?:,\d+)?>/g, '')
+}
+
 const currentMainText = computed(() => {
-  if (currentLineObj.value?.text) return currentLineObj.value.text
-  if (lyric.text) return lyric.text
+  if (currentLineObj.value?.text) return stripWordTags(currentLineObj.value.text)
+  if (lyric.text) return stripWordTags(lyric.text)
   return fallbackTitle.value
 })
 
 const currentSubLines = computed<string[]>(() => {
-  const exts = (currentLineObj.value?.extendedLyrics ?? []).filter(Boolean)
+  const exts = (currentLineObj.value?.extendedLyrics ?? []).map(stripWordTags).filter(Boolean)
   if (exts.length) return exts
-  if (nextLineObj.value?.text) return [nextLineObj.value.text]
+  if (nextLineObj.value?.text) return [stripWordTags(nextLineObj.value.text)]
   return []
 })
 
@@ -292,6 +305,10 @@ function onStorageChange(e: StorageEvent) {
   if (e.key === MODE_STORAGE_KEY && (e.newValue === 'compact' || e.newValue === 'classic')) {
     viewMode.value = e.newValue
     applyBoundsForMode(e.newValue, true)
+  } else if (e.key === 'lx-ur-desktop-lyric-played-color' && e.newValue) {
+    setting['desktopLyric.style.lyricPlayedColor'] = e.newValue
+  } else if (e.key === 'lx-ur-desktop-lyric-unplay-color' && e.newValue) {
+    setting['desktopLyric.style.lyricUnplayColor'] = e.newValue
   }
 }
 
@@ -307,6 +324,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style>
+@font-face {
+  font-family: 'LXPoppins';
+  src: url('../renderer/frontend/fonts/poppins.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 html,
 body,
 #root {
@@ -420,7 +445,7 @@ body,
 }
 
 .is-bold {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .lrc-classic-stage {

@@ -409,6 +409,7 @@ declare global {
        * 歌词方向
        */
       'desktopLyric.direction': 'horizontal' | 'vertical'
+      'desktopLyric.viewMode': 'compact' | 'classic'
 
       /**
        * 歌词对齐方式

@@ -934,9 +934,10 @@
 
 <script setup lang="ts">
 import { Sliders, Music2, Subtitles, Download, Keyboard, Globe, Database, PlugZap, X, ExternalLink } from 'lucide-vue-next'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import type { LxBackend } from '@renderer/backend'
 import defaultHotKey from '@common/defaultHotKey'
+import { appSetting } from '@renderer/store/setting'
 import { openUrl } from '@common/utils/electron'
 import { allHotKeys, clearCache, getCacheSize, getHotKeyConfig, getSystemFonts, hotKeySetConfig, hotKeySetEnable, openDirInExplorer } from '@renderer/utils/ipc'
 
@@ -1044,6 +1045,10 @@ const downloadBoolItems: Array<{ key: BoolSettingKey, title: string, desc: strin
 const activeTab = ref<TabId>('basic')
 const loading = ref(true)
 const settings = reactive<Record<string, unknown>>({})
+
+watch(() => ({ ...appSetting }), (next) => {
+  Object.assign(settings, next)
+})
 const audioDevices = ref<MediaDeviceInfo[]>([])
 const systemFonts = ref<string[]>([])
 const cacheSizeText = ref('计算中…')
@@ -1248,20 +1253,12 @@ async function setField<K extends keyof LX.AppSetting>(key: K, value: LX.AppSett
   }
 }
 
-const DESKTOP_LYRIC_MODE_KEY = 'lx-ur-desktop-lyric-mode'
-const desktopLyricMode = ref<'compact' | 'classic'>((() => {
-  try {
-    const saved = localStorage.getItem(DESKTOP_LYRIC_MODE_KEY)
-    if (saved === 'classic' || saved === 'compact') return saved
-  } catch {}
-  return 'compact'
-})())
+const desktopLyricMode = computed<'compact' | 'classic'>(() => (
+  settings['desktopLyric.viewMode'] === 'classic' ? 'classic' : 'compact'
+))
 
 function setDesktopLyricMode(mode: 'compact' | 'classic') {
-  desktopLyricMode.value = mode
-  try {
-    localStorage.setItem(DESKTOP_LYRIC_MODE_KEY, mode)
-  } catch {}
+  void setField('desktopLyric.viewMode', mode)
   emit('notify', mode === 'compact' ? '桌面歌词已切换为「简洁悬浮条」' : '桌面歌词已切换为「原版多行」')
 }
 

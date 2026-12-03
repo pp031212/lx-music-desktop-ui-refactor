@@ -64,6 +64,7 @@ export const watchConfigKeys = [
   'desktopLyric.scrollAlign',
   'desktopLyric.isHoverHide',
   'desktopLyric.direction',
+  'desktopLyric.viewMode',
   'desktopLyric.style.align',
   'desktopLyric.style.lyricUnplayColor',
   'desktopLyric.style.lyricPlayedColor',

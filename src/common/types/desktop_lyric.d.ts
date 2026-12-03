@@ -17,6 +17,7 @@ declare namespace LX {
       'desktopLyric.scrollAlign': LX.AppSetting['desktopLyric.scrollAlign']
       'desktopLyric.isHoverHide': LX.AppSetting['desktopLyric.isHoverHide']
       'desktopLyric.direction': LX.AppSetting['desktopLyric.direction']
+      'desktopLyric.viewMode': LX.AppSetting['desktopLyric.viewMode']
       'desktopLyric.style.align': LX.AppSetting['desktopLyric.style.align']
       'desktopLyric.style.font': LX.AppSetting['desktopLyric.style.font']
       'desktopLyric.style.fontSize': LX.AppSetting['desktopLyric.style.fontSize']

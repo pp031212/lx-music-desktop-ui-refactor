@@ -1927,7 +1927,7 @@ import {
   Subtitles,
 } from 'lucide-vue-next'
 import { existsSync, readFileSync, unlinkSync } from 'node:fs'
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { LxBackend } from '@renderer/backend'
 import { LIST_IDS } from '@common/constants'
 import { compareVer } from '@common/utils'
@@ -2071,6 +2071,11 @@ const onlineOnlySources = computed<SourceId[]>(() => leaderboardSources.value.fi
 // Search state
 const searchBoxRef = ref<HTMLElement | null>(null)
 const searchQuery = ref('')
+watch(currentView, (view, prev) => {
+  if (prev === 'search' && view !== 'search' && appSetting['odc.isAutoClearSearchInput']) {
+    searchQuery.value = ''
+  }
+})
 const searchSource = ref<SourceId>('all')
 const hasSearched = ref(false)
 const hotSearchWords = ref<string[]>([])

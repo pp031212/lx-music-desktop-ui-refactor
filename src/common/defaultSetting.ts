@@ -90,6 +90,7 @@ const defaultSetting: LX.AppSetting = {
   'desktopLyric.scrollAlign': 'center',
   'desktopLyric.isHoverHide': false,
   'desktopLyric.direction': 'horizontal',
+  'desktopLyric.viewMode': 'compact',
   'desktopLyric.style.align': 'center',
   'desktopLyric.style.font': '',
   'desktopLyric.style.fontSize': 20,

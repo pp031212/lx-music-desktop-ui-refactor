@@ -1,5 +1,6 @@
 <template>
   <div
+    v-show="!shouldHide"
     class="lrc-shell"
     :class="[
       viewMode === 'compact' ? 'is-compact' : 'is-classic',
@@ -137,25 +138,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { lyric } from './store/lyric'
-import { musicInfo, setting } from './store/state'
+import { isPlay, musicInfo, setting } from './store/state'
 import { setWindowBounds, updateSetting } from './utils/ipc'
 
-const MODE_STORAGE_KEY = 'lx-ur-desktop-lyric-mode'
 type DesktopLyricViewMode = 'compact' | 'classic'
 
-function loadViewMode(): DesktopLyricViewMode {
-  try {
-    const saved = localStorage.getItem(MODE_STORAGE_KEY)
-    if (saved === 'classic' || saved === 'compact') return saved
-  } catch {}
-  return 'compact'
-}
-
-const viewMode = ref<DesktopLyricViewMode>(loadViewMode())
+const viewMode = computed<DesktopLyricViewMode>(() => (
+  setting['desktopLyric.viewMode'] === 'classic' ? 'classic' : 'compact'
+))
 const hovered = ref(false)
 const classicBoxRef = ref<HTMLElement | null>(null)
 
 const isLocked = computed(() => Boolean(setting['desktopLyric.isLock']))
+const shouldHide = computed(() => Boolean(setting['desktopLyric.pauseHide']) && !isPlay.value)
 const fontSize = computed(() => Math.max(14, Number(setting['desktopLyric.style.fontSize'] ?? 22)))
 const lineGap = computed(() => Math.max(8, Number(setting['desktopLyric.style.lineGap'] ?? 14)))
 const opacityRatio = computed(() => Math.min(1, Math.max(0.2, Number(setting['desktopLyric.style.opacity'] ?? 95) / 100)))
@@ -236,12 +231,13 @@ function applyBoundsForMode(mode: DesktopLyricViewMode, force = false) {
 
 function toggleViewMode() {
   const next: DesktopLyricViewMode = viewMode.value === 'compact' ? 'classic' : 'compact'
-  viewMode.value = next
-  try {
-    localStorage.setItem(MODE_STORAGE_KEY, next)
-  } catch {}
-  applyBoundsForMode(next, true)
+  setting['desktopLyric.viewMode'] = next
+  void updateSetting({ 'desktopLyric.viewMode': next })
 }
+
+watch(viewMode, (mode) => {
+  applyBoundsForMode(mode, true)
+})
 
 function adjustFontSize(delta: number) {
   const next = Math.min(48, Math.max(12, fontSize.value + delta))
@@ -268,6 +264,13 @@ function scrollClassicToActive() {
 watch(() => [lyric.line, viewMode.value], () => {
   if (viewMode.value === 'classic') {
     void nextTick(scrollClassicToActive)
+  }
+})
+
+watch(isLocked, (locked) => {
+  if (locked) {
+    hovered.value = false
+    onDragMouseUp()
   }
 })
 
@@ -302,10 +305,7 @@ function onDragMouseDown(e: Event) {
 }
 
 function onStorageChange(e: StorageEvent) {
-  if (e.key === MODE_STORAGE_KEY && (e.newValue === 'compact' || e.newValue === 'classic')) {
-    viewMode.value = e.newValue
-    applyBoundsForMode(e.newValue, true)
-  } else if (e.key === 'lx-ur-desktop-lyric-played-color' && e.newValue) {
+  if (e.key === 'lx-ur-desktop-lyric-played-color' && e.newValue) {
     setting['desktopLyric.style.lyricPlayedColor'] = e.newValue
   } else if (e.key === 'lx-ur-desktop-lyric-unplay-color' && e.newValue) {
     setting['desktopLyric.style.lyricUnplayColor'] = e.newValue
@@ -364,6 +364,11 @@ body,
   cursor: move;
 }
 
+.lrc-shell.is-locked {
+  pointer-events: none;
+  cursor: default;
+}
+
 .lrc-shell.is-hovered {
   background: rgba(15, 17, 21, 0.42);
   border-color: rgba(255, 255, 255, 0.14);
@@ -375,7 +380,11 @@ body,
   left: 50%;
   transform: translateX(-50%);
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  white-space: nowrap;
   gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
@@ -399,6 +408,8 @@ body,
   color: rgba(255, 255, 255, 0.55);
   padding: 0 5px;
   cursor: move;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .lrc-btn {
@@ -408,6 +419,8 @@ body,
   font-size: 11px;
   font-weight: 500;
   padding: 3px 7px;
+  white-space: nowrap;
+  flex-shrink: 0;
   border-radius: 999px;
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;

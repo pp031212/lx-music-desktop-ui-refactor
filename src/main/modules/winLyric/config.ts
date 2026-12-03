@@ -1,5 +1,5 @@
-import { isLinux } from '@common/utils'
-import { closeWindow, createWindow, getBounds, isExistWindow, alwaysOnTopTools, setBounds, setIgnoreMouseEvents, setSkipTaskbar } from './main'
+import { isLinux, isWin } from '@common/utils'
+import { closeWindow, createWindow, getBounds, isExistWindow, alwaysOnTopTools, setBounds, setIgnoreMouseEvents, setResizeable, setSkipTaskbar } from './main'
 import { sendConfigChange, sendMouseLeave } from './rendererEvent'
 import { buildLyricConfig, getLyricWindowBounds, initWindowSize, watchConfigKeys } from './utils'
 import { mouseCheckTools } from './mouseCheckTools'
@@ -18,13 +18,15 @@ export const setLrcConfig = (keys: Array<keyof LX.AppSetting>, setting: Partial<
 
   if (isExistWindow()) {
     sendConfigChange(buildLyricConfig(setting))
-    if (keys.includes('desktopLyric.isLock') && isLock != global.lx.appSetting['desktopLyric.isLock']) {
+    if (keys.includes('desktopLyric.isLock')) {
       isLock = global.lx.appSetting['desktopLyric.isLock']
-      if (global.lx.appSetting['desktopLyric.isLock']) {
+      if (isLock) {
+        if (isWin) setResizeable(false)
         setIgnoreMouseEvents(true, { forward: !isLinux && global.lx.appSetting['desktopLyric.isHoverHide'] })
         mouseCheckTools.runCheck(sendMouseLeave)
       } else {
         setIgnoreMouseEvents(false, { forward: !isLinux && global.lx.appSetting['desktopLyric.isHoverHide'] })
+        if (isWin) setResizeable(true)
         mouseCheckTools.cacnelCheck()
       }
     }
@@ -39,7 +41,7 @@ export const setLrcConfig = (keys: Array<keyof LX.AppSetting>, setting: Partial<
         }
       }
     }
-    if (keys.includes('desktopLyric.isAlwaysOnTop') && isAlwaysOnTop != global.lx.appSetting['desktopLyric.isAlwaysOnTop']) {
+    if (keys.includes('desktopLyric.isAlwaysOnTop')) {
       isAlwaysOnTop = global.lx.appSetting['desktopLyric.isAlwaysOnTop']
       alwaysOnTopTools.setAlwaysOnTop(global.lx.appSetting['desktopLyric.isAlwaysOnTopLoop'])
       if (isAlwaysOnTop && global.lx.appSetting['desktopLyric.isAlwaysOnTopLoop']) {

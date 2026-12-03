@@ -17,6 +17,7 @@ export const setting = shallowReactive<LX.DesktopLyric.Config>({
   'desktopLyric.scrollAlign': 'center',
   'desktopLyric.isHoverHide': false,
   'desktopLyric.direction': 'horizontal',
+  'desktopLyric.viewMode': 'compact',
   'desktopLyric.style.align': 'center',
   'desktopLyric.style.lyricUnplayColor': 'rgba(255, 255, 255, 1)',
   'desktopLyric.style.lyricPlayedColor': 'rgba(86, 180, 255, 1)',

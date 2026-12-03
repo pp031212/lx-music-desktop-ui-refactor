@@ -75,6 +75,7 @@ const winEvent = () => {
   browserWindow.once('ready-to-show', () => {
     showWindow()
     if (global.lx.appSetting['desktopLyric.isLock']) {
+      if (isWin) browserWindow!.setResizable(false)
       browserWindow!.setIgnoreMouseEvents(true, { forward: !isLinux && global.lx.appSetting['desktopLyric.isHoverHide'] })
     }
     // linux下每次重开时貌似要重新设置置顶

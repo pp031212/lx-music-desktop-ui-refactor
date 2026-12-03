@@ -147,18 +147,6 @@
       <div class="col-span-7 h-full max-h-[420px] flex flex-col min-h-0 min-w-0 pl-4 sm:pl-10 lg:pl-14">
         <!-- Lyrics Panel (scroll/drag seek guide line + auto snap-back even when paused) -->
         <div v-if="activeTab === 'lyrics'" class="relative flex-1 flex flex-col min-h-0">
-          <!-- Active Lyric Offset Badge -->
-          <button
-            v-if="totalLyricOffset !== 0"
-            type="button"
-            title="点击重置歌词偏移"
-            class="absolute top-1 right-2 z-20 px-2.5 py-1 rounded-full bg-black/35 hover:bg-black/50 border border-white/15 text-[11px] font-medium tabular-nums flex items-center gap-1.5 backdrop-blur-sm cursor-pointer transition-colors"
-            style="color: var(--accent-bright);"
-            @click="resetLyricOffset"
-          >
-            <span>歌词偏移 {{ formattedLyricOffset }}</span>
-            <X class="w-3 h-3 opacity-75" />
-          </button>
           <!-- Center Seek Guide Line (appears while scrolling/dragging lyrics) -->
           <div
             v-if="lrcScrubbing && lrcScrubIndex !== null && lyrics[lrcScrubIndex]"
@@ -518,7 +506,7 @@
             <div class="px-1 space-y-1.5 pt-1 border-t border-white/10">
               <div class="flex items-center justify-between">
                 <span class="text-white/85">歌词偏移</span>
-                <span class="tabular-nums text-[11px] font-medium" :style="totalLyricOffset !== 0 ? { color: 'var(--accent-bright)' } : { color: 'rgba(255,255,255,0.55)' }">
+                <span class="tabular-nums text-[11px] font-medium" :style="userLyricOffset !== 0 ? { color: 'var(--accent-bright)' } : { color: 'rgba(255,255,255,0.55)' }">
                   {{ formattedLyricOffset }}
                 </span>
               </div>
@@ -725,8 +713,9 @@ const pausedSeekIndex = ref<number | null>(null)
 const displayLyricIndex = computed(() => (!props.playing && pausedSeekIndex.value !== null ? pausedSeekIndex.value : liveLyricStore.line))
 
 const totalLyricOffset = computed(() => liveLyricStore.offset + liveLyricStore.tempOffset)
+const userLyricOffset = computed(() => liveLyricStore.tempOffset)
 const formattedLyricOffset = computed(() => {
-  const v = totalLyricOffset.value
+  const v = userLyricOffset.value
   if (v === 0) return '0 ms'
   return v > 0 ? `+${v} ms` : `${v} ms`
 })
@@ -738,7 +727,7 @@ function adjustLyricOffset(deltaMs: number) {
 }
 
 function resetLyricOffset() {
-  setLyricOffset(0)
+  setLyricOffset(liveLyricStore.offset)
   window.app_event.lyricOffsetUpdate()
   emit('notify', '已重置歌词偏移')
 }

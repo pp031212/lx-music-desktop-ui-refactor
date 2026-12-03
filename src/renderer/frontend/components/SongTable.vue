@@ -10,13 +10,14 @@
         v-for="(song, idx) in props.songs"
         :key="song.id"
         :data-cover-idx="idx"
+        :data-song-id="song.id"
         :draggable="sortable && !batchMode"
         class="relative group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all cursor-pointer hover:bg-black/[0.035] dark:hover:bg-white/[0.04]"
         :class="[
           dragFromIndex === idx ? 'opacity-40 scale-[0.99]' : '',
           sortable && !batchMode ? 'active:cursor-grabbing' : '',
         ]"
-        :style="(batchMode && selectedIds.includes(song.id)) || song.id === currentSongId ? 'background: var(--accent-soft);' : 'background: transparent;'"
+        :style="song.id === highlightedSongId ? 'background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent);' : ((batchMode && selectedIds.includes(song.id)) || song.id === currentSongId ? 'background: var(--accent-soft);' : 'background: transparent;')"
         @click="handleRowClick(song, Number(idx), $event)"
         @contextmenu.prevent="openMenuAtCursor(song, $event)"
         @dragstart="onDragStart(Number(idx), $event)"
@@ -222,6 +223,7 @@ import { getCachedCover, requestLazyCover } from '../coverLoader'
 const props = withDefaults(defineProps<{
   songs: LX.Music.MusicInfo[]
   currentSongId?: string
+  highlightedSongId?: string
   isPlaying?: boolean
   favoriteIds: Set<string>
   showSource?: boolean
@@ -234,6 +236,7 @@ const props = withDefaults(defineProps<{
   emptyHint?: string
 }>(), {
   currentSongId: '',
+  highlightedSongId: '',
   isPlaying: false,
   showSource: false,
   batchMode: false,

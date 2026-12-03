@@ -948,6 +948,7 @@
             <SongTable
               :songs="activePlaylistTracks"
               :current-song-id="currentTrackId"
+              :highlighted-song-id="locatedSongId"
               :is-playing="playerState.playing"
               :favorite-ids="favoriteIds"
               :show-source="true"
@@ -1927,7 +1928,7 @@ import {
   Subtitles,
 } from 'lucide-vue-next'
 import { existsSync, readFileSync, unlinkSync } from 'node:fs'
-import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { LxBackend } from '@renderer/backend'
 import { LIST_IDS } from '@common/constants'
 import { compareVer } from '@common/utils'
@@ -3510,8 +3511,36 @@ function openQueue() {
 }
 
 
-function locateCurrentSong() {
-  if (playerState.value.playlistId) void openPlaylist(playerState.value.playlistId)
+const locatedSongId = ref('')
+let locateHighlightTimer: ReturnType<typeof setTimeout> | null = null
+
+async function locateCurrentSong() {
+  const listId = playerState.value.playlistId
+  const targetId = currentTrackId.value
+  if (!listId || !targetId) return
+
+  if (currentView.value !== 'playlist' || activePlaylistId.value !== listId) {
+    await openPlaylist(listId)
+  }
+
+  await nextTick()
+  await new Promise<void>(resolve => {
+    requestAnimationFrame(() => {
+      resolve()
+    })
+  })
+
+  const rows = Array.from(document.querySelectorAll<HTMLElement>('[data-song-id]'))
+  const rowEl = rows.find(el => el.dataset.songId === targetId)
+  if (rowEl) {
+    rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    locatedSongId.value = targetId
+    if (locateHighlightTimer !== null) clearTimeout(locateHighlightTimer)
+    locateHighlightTimer = setTimeout(() => {
+      locatedSongId.value = ''
+      locateHighlightTimer = null
+    }, 1800)
+  }
 }
 
 async function confirmCreatePlaylist() {

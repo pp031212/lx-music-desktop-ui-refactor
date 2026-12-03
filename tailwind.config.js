@@ -4,9 +4,6 @@ module.exports = {
   content: [
     './src/renderer/**/*.{vue,ts,tsx,js,jsx,html}',
   ],
-  corePlugins: {
-    preflight: false,
-  },
   theme: {
     extend: {
       fontFamily: {

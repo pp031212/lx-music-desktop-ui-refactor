@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LX Music UR 后端交接</title>
+  <title>LX Music UR</title>
   <script>
     const params = new URLSearchParams(location.search)
     window.dt = params.get('dt') === 'true'
     window.shouldUseDarkColors = params.get('dark') === 'true'
+    if (window.shouldUseDarkColors) document.documentElement.classList.add('ur-dark')
     window.setLang = (lang) => {
       document.documentElement.lang = { 'zh-cn': 'zh-Hans', 'zh-tw': 'zh-Hant' }[lang] || lang
     }
@@ -21,7 +22,7 @@
   </script>
 </head>
 <body>
-  <main id="root" aria-live="polite">正在初始化后端…</main>
+  <main id="root" aria-live="polite" style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif;color:#64748b;">正在启动 LX Music UR…</main>
   <div id="backend-runtime" hidden></div>
 </body>
 </html>

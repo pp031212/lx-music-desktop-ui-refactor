@@ -1,8 +1,11 @@
+import { createApp } from 'vue'
+import App from './App.vue'
 import '@common/error'
 import './plugins/i18n'
 import { getSetting, onMainWindowInited, onSettingChanged, sendConnectMainWindowEvent } from './utils/ipc'
 import { initSetting, mergeSetting } from './store/action'
 import { init, getInfo, getStatus, sendDesktopLyricInfo, subscribe } from './core/mainWindowChannel'
+import { init as initLyric } from './core/lyric'
 
 const lyricBackend = { getInfo, getStatus, send: sendDesktopLyricInfo, subscribe }
 
@@ -28,4 +31,7 @@ void getSetting().then(setting => {
     window.setLang(language)
   }
   initSetting(setting)
+  initLyric()
+  createApp(App).mount('#root')
+  sendConnectMainWindowEvent()
 }).catch(console.error)

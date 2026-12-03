@@ -13,7 +13,7 @@ import useEventListener from './useEventListener'
 import useDeeplink from './useDeeplink'
 import usePlayer from './usePlayer'
 import useSettingSync from './useSettingSync'
-import { useRouter } from '@common/utils/vueRouter'
+import { requestNavigation } from '@renderer/backend/navigation'
 import handleListAutoUpdate from './listAutoUpdate'
 
 
@@ -25,7 +25,6 @@ export default () => {
   isFullscreen.value = appSetting['common.startInFullscreen']
   themeId.value = appSetting['theme.id']
 
-  const router = useRouter()
   const initSyncService = useSync()
   const initOpenAPI = useOpenAPI()
   const initStatusbarLyric = useStatusbarLyric()
@@ -39,7 +38,8 @@ export default () => {
   useUpdate()
   useSettingSync()
 
-  void getEnvParams().then(envParams => {
+  return async() => {
+    const envParams = await getEnvParams()
     // 移除代理相关的环境变量设置，防止请求库自动应用它们
     // eslint-disable-next-line no-undef
     // const processEnv = ENVIRONMENT
@@ -56,22 +56,21 @@ export default () => {
       }
     }
 
-    void getViewPrevState().then(state => {
-      void router.push({ path: state.url, query: state.query })
-    })
+    void getViewPrevState().then(previousView => {
+      requestNavigation({ path: previousView.url, query: previousView.query })
+    }).catch(console.error)
 
     // 初始化我的列表、下载列表等数据
-    void initData().then(() => {
-      initPlayer()
-      handleEnvParams(envParams) // 处理传入的启动参数
-      void initDeeplink(envParams)
-      void initSyncService()
-      void initOpenAPI()
-      void initStatusbarLyric()
-      sendInited()
+    await initData()
+    initPlayer()
+    handleEnvParams(envParams)
+    void initDeeplink(envParams)
+    void initSyncService()
+    void initOpenAPI()
+    void initStatusbarLyric()
+    sendInited()
 
-      handleListAutoUpdate()
-      if (window.lx.isProd && appSetting['common.isAgreePact']) checkUpdate()
-    })
-  })
+    handleListAutoUpdate()
+    if (window.lx.isProd && appSetting['common.isAgreePact']) checkUpdate()
+  }
 }

@@ -1,5 +1,5 @@
 import { useI18n } from '@renderer/plugins/i18n'
-import { dialog } from '@renderer/plugins/Dialog'
+import { dialog } from '@renderer/backend/dialog'
 
 export const useDialog = () => {
   const t = useI18n()

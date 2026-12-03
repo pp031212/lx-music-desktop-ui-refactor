@@ -1,8 +1,9 @@
-// const autoprefixer = require('autoprefixer')
+const tailwindcss = require('tailwindcss')
 const pxtorem = require('postcss-pxtorem')
 
 module.exports = {
   plugins: [
+    tailwindcss(),
     pxtorem({
       rootValue: 16,
       unitPrecision: 5,
@@ -21,8 +22,7 @@ module.exports = {
       replace: true,
       mediaQuery: false,
       minPixelValue: 0,
-      exclude: [/node_modules/i],
+      exclude: [/node_modules/i, /tailwind\.css/i],
     }),
-    // autoprefixer(),
   ],
 }

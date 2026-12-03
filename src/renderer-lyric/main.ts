@@ -1,41 +1,31 @@
-import { createApp } from 'vue'
-
-import { i18nPlugin } from './plugins/i18n'
-
-import mountComponents from './components'
-
-import App from './App.vue'
-
-import '@root/common/error'
+import '@common/error'
+import './plugins/i18n'
 import { getSetting, onMainWindowInited, onSettingChanged, sendConnectMainWindowEvent } from './utils/ipc'
 import { initSetting, mergeSetting } from './store/action'
-import { init as initMainWindowChannel } from './core/mainWindowChannel'
+import { init, getInfo, getStatus, sendDesktopLyricInfo, subscribe } from './core/mainWindowChannel'
 
-window.ELECTRON_DISABLE_SECURITY_WARNINGS = process.env.ELECTRON_DISABLE_SECURITY_WARNINGS
+const lyricBackend = { getInfo, getStatus, send: sendDesktopLyricInfo, subscribe }
 
-void getSetting().then((setting) => {
-  // window.lx.appSetting = setting
-  // Set language automatically
-  const languageId = setting['common.langId']
-  if (window.i18n.locale !== languageId && languageId != null) {
-    window.i18n.setLanguage(languageId)
-    window.setLang(languageId)
+declare global {
+  interface Window {
+    lxLyricBackend: typeof lyricBackend
   }
+}
 
-  // store.commit('setSetting', setting)
-  initSetting(setting)
+window.lxLyricBackend = lyricBackend
 
-  onSettingChanged(({ params: setting }) => {
-    // console.log('onSettingChanged', setting)
-    mergeSetting(setting)
-  })
-  onMainWindowInited(() => {
-    sendConnectMainWindowEvent()
-  })
-  initMainWindowChannel()
-
-  const app = createApp(App)
-  app.use(i18nPlugin)
-  mountComponents(app)
-  app.mount('#root')
+init()
+onMainWindowInited(() => {
+  sendConnectMainWindowEvent()
 })
+onSettingChanged(({ params }) => {
+  mergeSetting(params)
+})
+void getSetting().then(setting => {
+  const language = setting['common.langId']
+  if (language && window.i18n.availableLocales.includes(language)) {
+    window.i18n.setLanguage(language)
+    window.setLang(language)
+  }
+  initSetting(setting)
+}).catch(console.error)

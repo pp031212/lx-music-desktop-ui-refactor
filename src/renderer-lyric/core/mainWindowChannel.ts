@@ -1,5 +1,4 @@
 import { onProvideMainWindowChannel } from '@lyric/utils/ipc'
-import { onBeforeUnmount } from '@common/utils/vueTools'
 import { setMusicInfo, setIsPlay } from '../store/action'
 import { pause, play, setLyric, setLyricOffset, setPlaybackRate, stop } from './lyric'
 import { lyrics } from '@lyric/store/lyric'
@@ -90,12 +89,13 @@ export const init = () => {
   })
 }
 
-export const useEvent = (listener: (event: LX.DesktopLyric.LyricActions) => void) => {
+export const subscribe = (listener: (event: LX.DesktopLyric.LyricActions) => void) => {
   listeners.push(listener)
 
-  onBeforeUnmount(() => {
-    listeners.splice(listeners.indexOf(listener), 1)
-  })
+  return () => {
+    const index = listeners.indexOf(listener)
+    if (index !== -1) listeners.splice(index, 1)
+  }
 }
 
 export const getInfo = () => {

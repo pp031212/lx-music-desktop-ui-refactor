@@ -144,7 +144,10 @@
       </div>
 
       <!-- Right: Scrollbar-free Lyrics OR Read-only Comments -->
-      <div class="col-span-7 h-full max-h-[420px] flex flex-col min-h-0 min-w-0 pl-4 sm:pl-10 lg:pl-14">
+      <div
+        class="col-span-7 h-full max-h-[420px] flex flex-col min-h-0 min-w-0"
+        :class="activeTab === 'lyrics' && lrcAlign === 'center' ? 'px-3 sm:px-5' : 'pl-4 sm:pl-10 lg:pl-14'"
+      >
         <!-- Lyrics Panel (scroll/drag seek guide line + auto snap-back even when paused) -->
         <div v-if="activeTab === 'lyrics'" class="relative flex-1 flex flex-col min-h-0">
           <!-- Center Seek Guide Line (appears while scrolling/dragging lyrics) -->

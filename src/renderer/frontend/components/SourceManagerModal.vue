@@ -5,9 +5,28 @@
     @click.self="emit('update:open', false)"
   >
     <div
-      class="w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+      class="relative w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
       style="background: var(--bg-card); border-color: var(--border-subtle);"
+      @dragenter.prevent="onDragEnter"
+      @dragover.prevent="onDragOver"
+      @dragleave.prevent="onDragLeave"
+      @drop.prevent="onFileDrop"
     >
+      <!-- Drag-and-drop overlay -->
+      <div
+        v-if="isDraggingFile"
+        class="pointer-events-none absolute inset-0 z-20 flex flex-col items-center justify-center gap-2.5 p-6 backdrop-blur-sm transition-all"
+        style="background: color-mix(in srgb, var(--bg-card) 88%, transparent);"
+      >
+        <div
+          class="w-full h-full rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-2"
+          style="border-color: var(--accent); background: var(--accent-soft);"
+        >
+          <Upload class="w-7 h-7" style="color: var(--accent);" />
+          <div class="text-sm font-semibold" style="color: var(--accent);">松开鼠标即可导入 .js 音源脚本</div>
+          <div class="text-xs" style="color: var(--text-secondary);">支持一次拖入单个或多个本地脚本文件</div>
+        </div>
+      </div>
       <!-- Compact Header -->
       <div class="px-5 py-3.5 border-b flex items-center justify-between flex-shrink-0" style="border-color: var(--border-subtle);">
         <div class="flex items-baseline gap-2">
@@ -79,7 +98,7 @@
           </div>
         </template>
         <div v-else class="py-16 text-center text-xs" style="color: var(--text-muted);">
-          尚未导入自定义音源，点击下方按钮导入本地或在线 .js 脚本
+          尚未导入自定义音源，可将 .js 脚本直接拖入此处，或点击下方按钮导入
         </div>
       </div>
 
@@ -117,7 +136,7 @@
         </div>
 
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px]" style="color: var(--text-muted);">点击音源卡片即可切换</span>
+          <span class="text-[11px]" style="color: var(--text-muted);">点击切换 · 支持拖入 .js 文件</span>
           <div class="flex items-center gap-2">
             <button
               type="button"
@@ -145,7 +164,7 @@
 </template>
 
 <script setup lang="ts">
-import { Check, FolderPlus, Link2, Trash2, X } from 'lucide-vue-next'
+import { Check, FolderPlus, Link2, Trash2, Upload, X } from 'lucide-vue-next'
 import { ref, watch } from 'vue'
 
 const props = withDefaults(defineProps<{
@@ -162,11 +181,65 @@ const emit = defineEmits<{
   (e: 'select-source', id: string): void
   (e: 'remove-source', id: string): void
   (e: 'import-files'): void
+  (e: 'import-scripts', files: Array<{ name: string, content: string }>): void
   (e: 'import-url', url: string): void
+  (e: 'notify', msg: string): void
 }>()
 
 const showOnlineInput = ref(false)
 const onlineUrl = ref('')
+const isDraggingFile = ref(false)
+let dragDepth = 0
+
+function hasDraggedFiles(e: DragEvent): boolean {
+  const types = e.dataTransfer?.types
+  return Boolean(types && Array.from(types).includes('Files'))
+}
+
+function onDragEnter(e: Event) {
+  if (!(e instanceof DragEvent) || !hasDraggedFiles(e)) return
+  dragDepth += 1
+  isDraggingFile.value = true
+}
+
+function onDragOver(e: Event) {
+  if (!(e instanceof DragEvent) || !hasDraggedFiles(e)) return
+  if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+  isDraggingFile.value = true
+}
+
+function onDragLeave(e: Event) {
+  if (!(e instanceof DragEvent) || !hasDraggedFiles(e)) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) isDraggingFile.value = false
+}
+
+async function onFileDrop(e: Event) {
+  if (!(e instanceof DragEvent)) return
+  dragDepth = 0
+  isDraggingFile.value = false
+  const rawFiles = Array.from(e.dataTransfer?.files ?? [])
+  if (!rawFiles.length) return
+  const jsFiles = rawFiles.filter(f => f.name.toLowerCase().endsWith('.js'))
+  if (!jsFiles.length) {
+    emit('notify', '请拖入 .js 格式的自定义音源脚本')
+    return
+  }
+  try {
+    const scripts: Array<{ name: string, content: string }> = []
+    for (const file of jsFiles) {
+      const content = await file.text()
+      if (content.trim()) scripts.push({ name: file.name, content })
+    }
+    if (!scripts.length) {
+      emit('notify', '拖入的脚本文件为空')
+      return
+    }
+    emit('import-scripts', scripts)
+  } catch (err) {
+    emit('notify', err instanceof Error ? err.message : '读取拖入文件失败')
+  }
+}
 
 function submitOnlineImport() {
   const url = onlineUrl.value.trim()
@@ -178,6 +251,8 @@ watch(() => props.open, (isOpen) => {
   if (!isOpen) {
     onlineUrl.value = ''
     showOnlineInput.value = false
+    dragDepth = 0
+    isDraggingFile.value = false
   }
 })
 

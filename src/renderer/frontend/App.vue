@@ -1392,7 +1392,9 @@
       @select-source="selectUserSource"
       @remove-source="removeUserSource"
       @import-files="importLocalSourceFiles"
+      @import-scripts="importDroppedSourceScripts"
       @import-url="importOnlineSourceUrl"
+      @notify="showToast"
     />
 
     <!-- OPEN PLAYLIST LINK MODAL -->
@@ -3601,6 +3603,26 @@ async function removeUserSource(id: string) {
   await props.backend.desktop.removeSources([id])
   await refreshUserSources()
   showToast('已删除音源')
+}
+
+async function importDroppedSourceScripts(files: Array<{ name: string, content: string }>) {
+  if (!files.length) return
+  let imported = 0
+  const failures: string[] = []
+  for (const file of files) {
+    try {
+      await props.backend.desktop.importSource(file.content)
+      imported++
+    } catch (err) {
+      failures.push(`${file.name}：${err instanceof Error ? err.message : '导入失败'}`)
+    }
+  }
+  if (imported) await refreshUserSources()
+  if (failures.length) {
+    showToast(`已导入 ${imported} 个，失败 ${failures.length} 个。${failures[0]}`)
+  } else {
+    showToast(imported > 1 ? `已拖入并导入 ${imported} 个音源` : `已导入音源：${files[0].name}`)
+  }
 }
 
 async function importLocalSourceFiles() {

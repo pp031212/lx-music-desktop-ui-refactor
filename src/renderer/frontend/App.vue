@@ -2847,12 +2847,7 @@ function selectBoard(id: string) {
 
 // Playback actions
 async function playSingleTrack(song: LX.Music.MusicInfo) {
-  try {
-    await props.backend.player.playTrack(rawClone(song))
-    refreshQueue()
-  } catch (err) {
-    showToast(err instanceof Error ? err.message : '播放失败')
-  }
+  await playSearchTrack(song)
 }
 
 async function playSearchTrack(song: LX.Music.MusicInfo) {

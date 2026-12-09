@@ -1,6 +1,6 @@
 <template>
   <div
-    class="fixed inset-0 h-screen w-screen z-50 flex flex-col text-white overflow-hidden overscroll-none transition-all duration-300"
+    class="fixed inset-0 h-screen w-screen z-50 flex flex-col text-white overflow-hidden overscroll-none transition-all duration-[360ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
     :class="open ? 'translate-y-0 opacity-100 pointer-events-auto' : 'translate-y-full opacity-0 pointer-events-none'"
     @click="settingsOpen = false"
   >
@@ -77,7 +77,16 @@
     <div class="relative z-10 flex-1 min-h-0 px-5 sm:px-8 lg:px-10 py-4 grid grid-cols-12 gap-6 sm:gap-10 items-center w-full max-w-[1440px] mx-auto">
       <!-- Left: Frosted Card + Solid Circular Vinyl (No center hole) -->
       <div class="col-span-5 flex flex-col items-center justify-center min-w-0">
-        <div class="relative w-48 h-48 sm:w-64 sm:h-64 md:w-[300px] md:h-[300px] lg:w-80 lg:h-80 rounded-3xl bg-white/10 border border-white/20 backdrop-blur-xl shadow-2xl flex items-center justify-center p-4 sm:p-5">
+        <div
+          role="button"
+          tabindex="0"
+          :title="playing ? '点击暂停' : '点击播放'"
+          :aria-label="playing ? '暂停播放' : '开始播放'"
+          class="relative w-48 h-48 sm:w-64 sm:h-64 md:w-[300px] md:h-[300px] lg:w-80 lg:h-80 rounded-3xl bg-white/10 border border-white/20 backdrop-blur-xl shadow-2xl flex items-center justify-center p-4 sm:p-5 cursor-pointer select-none transition-transform active:scale-[0.985]"
+          @click="emit('toggle-play')"
+          @keydown.enter.prevent="emit('toggle-play')"
+          @keydown.space.prevent="emit('toggle-play')"
+        >
           <span class="absolute top-3 left-3 w-1.5 h-1.5 rounded-full bg-white/35" />
           <span class="absolute bottom-3 left-3 w-1.5 h-1.5 rounded-full bg-white/35" />
           <span class="absolute bottom-3 right-3 w-1.5 h-1.5 rounded-full bg-white/35" />
@@ -140,6 +149,15 @@
             text-class="text-xs sm:text-sm text-white/70"
             class="mt-1"
           />
+          <div
+            v-if="playerStatusText"
+            class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium backdrop-blur-md border"
+            :class="isPlayerStatusError ? 'bg-rose-500/20 border-rose-400/35 text-rose-200' : 'bg-white/10 border-white/15 text-white/90'"
+          >
+            <AlertCircle v-if="isPlayerStatusError" class="w-3.5 h-3.5 flex-shrink-0 text-rose-300" />
+            <Loader2 v-else class="w-3.5 h-3.5 flex-shrink-0 animate-spin" style="color: var(--accent-bright);" />
+            <span class="truncate max-w-[320px]">{{ playerStatusText }}</span>
+          </div>
         </div>
       </div>
 
@@ -375,7 +393,7 @@
             :style="liked ? 'color: #fb7185;' : 'color: #ffffff;'"
             @click="emit('toggle-like')"
           >
-            <Heart class="w-4 h-4" :class="liked ? 'fill-current' : ''" />
+            <Heart class="w-4 h-4 transition-transform" :class="liked ? 'fill-current ur-heart-pop' : ''" />
             <span class="hidden sm:inline">{{ liked ? '已喜欢' : '喜欢' }}</span>
           </button>
         </div>
@@ -395,7 +413,8 @@
             class="w-12 h-12 rounded-full bg-white text-slate-900 hover:scale-105 active:scale-95 flex items-center justify-center shadow-lg transition-transform"
             @click="emit('toggle-play')"
           >
-            <Pause v-if="playing" class="w-6 h-6 fill-current" />
+            <Loader2 v-if="isPlayerStatusLoading && !playing" class="w-6 h-6 animate-spin" />
+            <Pause v-else-if="playing" class="w-6 h-6 fill-current" />
             <Play v-else class="w-6 h-6 fill-current ml-0.5" />
           </button>
           <button
@@ -593,13 +612,15 @@ import {
   Subtitles,
   ClipboardCopy,
   ThumbsUp,
+  Loader2,
+  AlertCircle,
 } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import type { LxBackend } from '@renderer/backend'
 import { copyText, formatTime, getCoverGradient } from '../sources'
 import AudioVisualizer from './AudioVisualizer.vue'
 import MarqueeText from './MarqueeText.vue'
-import { musicInfo } from '@renderer/store/player/state'
+import { musicInfo, status as livePlayerStatus } from '@renderer/store/player/state'
 import { lyric as liveLyricStore } from '@renderer/store/player/lyric'
 import { setLyricOffset } from '@renderer/core/lyric'
 import { appSetting, updateSetting } from '@renderer/store/setting'
@@ -715,6 +736,9 @@ const lyricsBox = ref<HTMLElement | null>(null)
 const pausedSeekIndex = ref<number | null>(null)
 const displayLyricIndex = computed(() => (!props.playing && pausedSeekIndex.value !== null ? pausedSeekIndex.value : liveLyricStore.line))
 
+const playerStatusText = computed(() => (livePlayerStatus.value ?? '').trim())
+const isPlayerStatusError = computed(() => /出错|失败|错误|无效|不可用|不支持|无版权|超时|error|fail/i.test(playerStatusText.value))
+const isPlayerStatusLoading = computed(() => Boolean(playerStatusText.value) && !isPlayerStatusError.value)
 const totalLyricOffset = computed(() => liveLyricStore.offset + liveLyricStore.tempOffset)
 const userLyricOffset = computed(() => liveLyricStore.tempOffset)
 const formattedLyricOffset = computed(() => {

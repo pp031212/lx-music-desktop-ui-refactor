@@ -221,3 +221,61 @@ textarea,
 select {
   font-family: inherit;
 }
+
+/* === Fluid Desktop Motion & Tactile Polish === */
+.ur-glass-bar {
+  background: color-mix(in srgb, var(--bg-sidebar) 84%, transparent) !important;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.ur-view-enter-active {
+  transition: opacity 170ms cubic-bezier(0.22, 1, 0.36, 1), transform 190ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ur-view-leave-active {
+  transition: opacity 110ms ease-out;
+}
+.ur-view-enter-from {
+  opacity: 0;
+  transform: translateY(7px);
+}
+.ur-view-leave-to {
+  opacity: 0;
+}
+
+.ur-modal-enter-active,
+.ur-modal-leave-active {
+  transition: opacity 200ms ease;
+}
+.ur-modal-enter-active .ur-modal-card,
+.ur-modal-leave-active .ur-modal-card {
+  transition: transform 240ms cubic-bezier(0.22, 1.24, 0.36, 1), opacity 200ms ease;
+}
+.ur-modal-enter-from,
+.ur-modal-leave-to {
+  opacity: 0;
+}
+.ur-modal-enter-from .ur-modal-card,
+.ur-modal-leave-to .ur-modal-card {
+  opacity: 0;
+  transform: scale(0.95) translateY(6px);
+}
+
+@keyframes ur-heart-bounce {
+  0% { transform: scale(1); }
+  28% { transform: scale(1.34); }
+  58% { transform: scale(0.9); }
+  80% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+
+.ur-heart-pop {
+  animation: ur-heart-bounce 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ur-card-lift {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease, border-color 200ms ease;
+}
+.ur-card-lift:hover {
+  transform: translateY(-3px);
+}

@@ -117,7 +117,7 @@
             :style="favoriteIds.has(song.id) ? 'color: #f43f5e;' : 'color: var(--text-muted);'"
             @click.stop="emit('toggle-like', song)"
           >
-            <Heart class="w-4 h-4" :class="favoriteIds.has(song.id) ? 'fill-current' : ''" />
+            <Heart class="w-4 h-4 transition-transform" :class="favoriteIds.has(song.id) ? 'fill-current ur-heart-pop' : ''" />
           </button>
           <button
             type="button"

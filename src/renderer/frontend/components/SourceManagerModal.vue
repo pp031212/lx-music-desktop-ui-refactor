@@ -1,11 +1,12 @@
 <template>
-  <div
-    v-if="open"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
-    @click.self="emit('update:open', false)"
-  >
+  <Transition name="ur-modal">
     <div
-      class="relative w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+      v-if="open"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
+      @click.self="emit('update:open', false)"
+    >
+      <div
+        class="ur-modal-card relative w-full max-w-lg rounded-2xl border shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
       style="background: var(--bg-card); border-color: var(--border-subtle);"
       @dragenter.prevent="onDragEnter"
       @dragover.prevent="onDragOver"
@@ -160,7 +161,8 @@
         </div>
       </div>
     </div>
-  </div>
+    </div>
+  </Transition>
 </template>
 
 <script setup lang="ts">

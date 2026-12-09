@@ -102,6 +102,8 @@ export default () => {
         setAllStatus(t('player__error'))
         setTimeout(addDelayNextTimeout)
       }
+    } else {
+      setAllStatus('播放失败，音频加载出错')
     }
   }
 

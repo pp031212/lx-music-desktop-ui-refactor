@@ -37,17 +37,34 @@
           </button>
         </div>
 
-        <nav class="no-drag px-2.5 py-2 space-y-1 flex-shrink-0" aria-label="主导航">
-          <button
-            v-for="item in navItems"
-            :key="item.id"
-            type="button"
-            class="w-full h-10 flex items-center justify-between gap-3 px-3 rounded-xl text-sm transition-all"
-            :style="sidebarActiveNav === item.id
-              ? 'background: var(--accent-soft); color: var(--accent); font-weight: 600;'
-              : 'background: transparent; color: var(--text-secondary); font-weight: 500;'"
-            @click="switchView(item.id)"
-          >
+        <nav class="no-drag px-2.5 py-2 flex-shrink-0" aria-label="主导航">
+          <div class="relative space-y-1">
+            <div
+              aria-hidden="true"
+              class="pointer-events-none absolute left-0 right-0 top-0 h-10 rounded-xl"
+              :style="{
+                background: 'var(--accent-soft)',
+                opacity: activeMainNavIndex >= 0 ? 1 : 0,
+                transform: `translateY(${Math.max(0, activeMainNavIndex) * 44}px)`,
+                transition: 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease',
+              }"
+            >
+              <span
+                class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full"
+                style="background: var(--accent);"
+              />
+            </div>
+            <button
+              v-for="item in navItems"
+              :key="item.id"
+              type="button"
+              class="relative z-10 w-full h-10 flex items-center justify-between gap-3 px-3 rounded-xl text-sm transition-colors duration-200 cursor-pointer active:scale-[0.98]"
+              :class="sidebarActiveNav !== item.id ? 'hover:bg-black/[0.035] dark:hover:bg-white/[0.04]' : ''"
+              :style="sidebarActiveNav === item.id
+                ? 'color: var(--accent); font-weight: 600;'
+                : 'color: var(--text-secondary); font-weight: 500;'"
+              @click="switchView(item.id)"
+            >
             <span class="flex items-center gap-3 min-w-0">
               <component :is="item.icon" class="w-4 h-4 flex-shrink-0" />
               <span class="truncate">{{ item.label }}</span>
@@ -59,7 +76,8 @@
             >
               {{ activeDownloadCount }}
             </span>
-          </button>
+            </button>
+          </div>
         </nav>
 
         <div class="mx-4 my-2 border-t" style="border-color: var(--border-subtle);" />
@@ -107,8 +125,8 @@
       <div class="flex-1 flex flex-col min-w-0 min-h-0">
         <!-- TOP TOOLBAR -->
         <header
-          class="h-16 px-5 sm:px-6 flex items-center justify-between gap-4 border-b flex-shrink-0 drag-region"
-          style="background: var(--bg-sidebar); border-color: var(--border-subtle);"
+          class="h-16 px-5 sm:px-6 flex items-center justify-between gap-4 border-b flex-shrink-0 drag-region ur-glass-bar"
+          style="border-color: var(--border-subtle);"
         >
           <div class="no-drag flex items-center gap-2.5 flex-1 max-w-xl">
             <SourceDropdown
@@ -243,8 +261,9 @@
 
         <!-- MAIN VIEWPORT -->
         <main class="flex-1 overflow-y-auto px-4 sm:px-6 pt-3 pb-6">
+          <Transition name="ur-view" mode="out-in">
           <!-- 1. SEARCH VIEW -->
-          <div v-if="currentView === 'search'" class="max-w-5xl mx-auto space-y-2.5">
+          <div v-if="currentView === 'search'" key="view-search" class="max-w-5xl mx-auto space-y-2.5">
             <!-- Pre-search Discovery: Search History + Hot Search -->
             <template v-if="!hasSearched">
               <section v-if="searchHistoryList.length" class="space-y-3">
@@ -1118,6 +1137,7 @@
           <!-- 6. SETTING VIEW -->
           <SettingsView
             v-else-if="currentView === 'setting'"
+            key="view-setting"
             :backend="backend"
             :dark-mode="darkMode"
             :color-theme="colorTheme"
@@ -1129,12 +1149,13 @@
             @library-changed="refreshLibrary"
             @notify="showToast"
           />
+          </Transition>
         </main>
       </div>
     </div>
 
     <!-- BOTTOM PLAYBAR (1:1 match to preview — no redundant bottom-right "^ 详情") -->
-    <footer class="relative flex-shrink-0 border-t z-30" style="background: var(--bg-sidebar); border-color: var(--border-subtle);">
+    <footer class="relative flex-shrink-0 border-t z-30 ur-glass-bar" style="border-color: var(--border-subtle);">
       <div class="absolute top-0 left-0 right-0 h-3 -translate-y-1/2 cursor-pointer group z-10" @click="onPlaybarSeek">
         <div class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[3px] group-hover:h-[5px] transition-all" style="background: var(--border-subtle);">
           <div class="h-full transition-all duration-150" :style="{ width: `${playbarProgressPct}%`, background: 'var(--accent)' }" />
@@ -1188,7 +1209,25 @@
           </div>
 
           <button
-            v-if="currentLyricText"
+            v-if="playerStatusText"
+            type="button"
+            title="点击展开播放详情页"
+            class="hidden md:flex items-center gap-1.5 min-w-0 flex-1 pl-2 h-7 text-left cursor-pointer"
+            @click="detailOpen = true"
+          >
+            <AlertCircle v-if="isPlayerStatusError" class="w-3.5 h-3.5 flex-shrink-0 text-rose-500" />
+            <Loader2 v-else class="w-3.5 h-3.5 flex-shrink-0 animate-spin" style="color: var(--accent);" />
+            <span
+              class="text-xs font-medium truncate"
+              :class="isPlayerStatusError ? 'text-rose-500' : ''"
+              :style="!isPlayerStatusError ? { color: 'var(--accent)' } : undefined"
+              :title="playerStatusText"
+            >
+              {{ playerStatusText }}
+            </span>
+          </button>
+          <button
+            v-else-if="currentLyricText"
             type="button"
             title="点击展开播放详情页"
             class="hidden md:flex items-center min-w-0 flex-1 pl-2 h-7 text-left cursor-pointer group/lrc"
@@ -1210,7 +1249,7 @@
             <button
               type="button"
               aria-label="上一首"
-              class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10"
+              class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-transform active:scale-90 cursor-pointer"
               style="color: var(--text-primary);"
               @click="void backend.player.previous()"
             >
@@ -1223,13 +1262,14 @@
               style="background: var(--accent);"
               @click="backend.player.toggle()"
             >
-              <Pause v-if="playerState.playing" class="w-5 h-5 fill-current" />
+              <Loader2 v-if="isPlayerStatusLoading && !playerState.playing" class="w-5 h-5 animate-spin" />
+              <Pause v-else-if="playerState.playing" class="w-5 h-5 fill-current" />
               <Play v-else class="w-5 h-5 fill-current ml-0.5" />
             </button>
             <button
               type="button"
               aria-label="下一首"
-              class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10"
+              class="w-9 h-9 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 transition-transform active:scale-90 cursor-pointer"
               style="color: var(--text-primary);"
               @click="void backend.player.next()"
             >
@@ -1250,7 +1290,7 @@
             :style="currentTrackLiked ? 'color: #f43f5e;' : 'color: var(--text-secondary);'"
             @click="toggleCurrentTrackLike"
           >
-            <Heart class="w-4 h-4" :class="currentTrackLiked ? 'fill-current' : ''" />
+            <Heart class="w-4 h-4 transition-transform" :class="currentTrackLiked ? 'fill-current ur-heart-pop' : ''" />
           </button>
 
           <button
@@ -1876,6 +1916,58 @@
       </div>
     </div>
 
+    <!-- BACKEND SYSTEM / SOURCE ALERT DIALOG -->
+    <div
+      v-if="activeSystemDialog"
+      class="fixed inset-0 z-[75] flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm"
+      @click.self="resolveSystemDialog(false)"
+    >
+      <div
+        class="w-full max-w-md rounded-2xl border p-5 shadow-2xl space-y-4"
+        style="background: var(--bg-card); border-color: var(--border-subtle);"
+      >
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-base font-bold">提示</h3>
+          <button
+            type="button"
+            class="w-7 h-7 rounded-full flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 cursor-pointer"
+            style="color: var(--text-secondary);"
+            @click="resolveSystemDialog(false)"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div
+          class="text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words max-h-[52vh] overflow-y-auto"
+          :class="activeSystemDialog.selection ? 'select-text' : ''"
+          style="color: var(--text-secondary);"
+        >
+          {{ activeSystemDialog.message }}
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button
+            v-if="activeSystemDialog.showCancel"
+            type="button"
+            class="h-8 px-3.5 rounded-full text-xs border cursor-pointer hover:bg-black/5 dark:hover:bg-white/10"
+            style="border-color: var(--border-subtle); color: var(--text-secondary);"
+            @click="resolveSystemDialog(false)"
+          >
+            {{ activeSystemDialog.cancelButtonText || '关闭' }}
+          </button>
+          <button
+            type="button"
+            class="h-8 px-4 rounded-full text-xs font-semibold text-white cursor-pointer hover:opacity-90 transition-opacity"
+            style="background: var(--accent);"
+            @click="resolveSystemDialog(true)"
+          >
+            {{ activeSystemDialog.confirmButtonText || '确定' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <!-- TOAST -->
     <div
       class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full text-xs font-medium text-white shadow-lg transition-all duration-200 pointer-events-none"
@@ -1928,14 +2020,18 @@ import {
   RefreshCw,
   FolderOpen,
   Subtitles,
+  Loader2,
+  AlertCircle,
 } from 'lucide-vue-next'
 import { existsSync, readFileSync, unlinkSync } from 'node:fs'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import type { LxBackend } from '@renderer/backend'
+import { setDialogHandler } from '@renderer/backend/dialog'
 import { LIST_IDS } from '@common/constants'
 import { compareVer } from '@common/utils'
 import { getVersionInfo } from '@renderer/utils/update'
 import { appSetting } from '@renderer/store/setting'
+import { status as livePlayerStatus } from '@renderer/store/player/state'
 import { openDirInExplorer } from '@renderer/utils/ipc'
 import { getList as getHotSearchList } from '@renderer/store/hotSearch'
 import { addHistoryWord, clearHistoryList, getHistoryList, removeHistoryWord } from '@renderer/store/search/action'
@@ -2137,6 +2233,7 @@ const sidebarActiveNav = computed<ViewId>(() => (
     ? remotePlaylistReturnView.value
     : currentView.value
 ))
+const activeMainNavIndex = computed(() => navItems.findIndex(item => item.id === sidebarActiveNav.value))
 const remotePlaylistTracks = ref<LX.Music.MusicInfo[]>([])
 const remotePlaylistDesc = ref('')
 const remotePlaylistDescExpanded = ref(false)
@@ -2171,6 +2268,26 @@ const userSources = ref<LX.UserApi.UserApiInfo[]>([])
 const activeApiSource = ref('')
 
 // Toast & Dialog
+interface SystemDialogEntry {
+  message: string
+  showCancel?: boolean
+  confirmButtonText?: string
+  cancelButtonText?: string
+  selection?: boolean
+  resolve: (confirmed: boolean) => void
+}
+const systemDialogQueue = ref<SystemDialogEntry[]>([])
+const activeSystemDialog = computed(() => systemDialogQueue.value[0] ?? null)
+
+function resolveSystemDialog(confirmed: boolean) {
+  const current = systemDialogQueue.value.shift()
+  if (current) current.resolve(confirmed)
+}
+
+setDialogHandler(async(options) => new Promise<boolean>((resolve) => {
+  systemDialogQueue.value.push({ ...options, resolve })
+}))
+
 const toastMsg = ref('')
 let toastTimer: ReturnType<typeof setTimeout> | null = null
 const dialogState = ref<{
@@ -2198,6 +2315,14 @@ function resolveDialog(ok: boolean) {
 // Computed helpers
 const currentTrackObj = computed(() => playerState.value.track ? unwrapTrack(playerState.value.track) : null)
 const currentTrackId = computed(() => currentTrackObj.value?.id ?? '')
+const playerStatusText = computed(() => (livePlayerStatus.value ?? '').trim())
+const isPlayerStatusError = computed(() => /出错|失败|错误|无效|不可用|不支持|无版权|超时|error|fail/i.test(playerStatusText.value))
+const isPlayerStatusLoading = computed(() => Boolean(playerStatusText.value) && !isPlayerStatusError.value)
+watch(playerStatusText, (msg, prev) => {
+  if (msg && msg !== prev && isPlayerStatusError.value) {
+    showToast(msg)
+  }
+})
 const currentTrackLiked = computed(() => Boolean(currentTrackId.value && favoriteIds.value.has(currentTrackId.value)))
 const currentTrackSourceIcon = computed(() => {
   const src = currentTrackObj.value?.source
@@ -3778,6 +3903,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  setDialogHandler(undefined)
   unsubPlayer?.()
   unsubLib?.()
   unsubDl?.()

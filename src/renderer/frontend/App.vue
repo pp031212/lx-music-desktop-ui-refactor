@@ -125,7 +125,7 @@
       <div class="flex-1 flex flex-col min-w-0 min-h-0">
         <!-- TOP TOOLBAR -->
         <header
-          class="h-16 px-5 sm:px-6 flex items-center justify-between gap-4 border-b flex-shrink-0 drag-region ur-glass-bar"
+          class="relative z-30 h-16 px-5 sm:px-6 flex items-center justify-between gap-4 border-b flex-shrink-0 drag-region ur-glass-bar"
           style="border-color: var(--border-subtle);"
         >
           <div class="no-drag flex items-center gap-2.5 flex-1 max-w-xl">

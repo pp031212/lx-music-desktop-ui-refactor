@@ -3856,12 +3856,21 @@ function handleGlobalClick(e: MouseEvent) {
   if (!boardDropRef.value?.contains(e.target as Node)) boardDropOpen.value = false
   if (!tagDropRef.value?.contains(e.target as Node)) tagDropOpen.value = false
   if (!searchBoxRef.value?.contains(e.target as Node)) tipListOpen.value = false
+  if (e.type === 'click' && e.detail > 0 && e.target instanceof Element) {
+    const button = e.target.closest('button, [role="button"]')
+    if (button instanceof HTMLElement && document.activeElement === button) {
+      requestAnimationFrame(() => {
+        if (document.activeElement === button) button.blur()
+      })
+    }
+  }
 }
 
 function handleKeydown(e: KeyboardEvent) {
-  const tag = (e.target as HTMLElement | null)?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA') {
-    if (e.key === 'Escape') (e.target as HTMLElement).blur()
+  const target = e.target as HTMLElement | null
+  const tag = target?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+    if (e.key === 'Escape') target?.blur()
     return
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {

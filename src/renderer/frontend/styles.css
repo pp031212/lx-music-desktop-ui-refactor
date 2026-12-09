@@ -114,7 +114,13 @@ body,
   scrollbar-width: none;
 }
 
+button:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
 button:focus-visible,
+[role="button"]:focus-visible,
 input:not([type="range"]):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

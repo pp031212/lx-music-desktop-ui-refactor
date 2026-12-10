@@ -1,7 +1,6 @@
 import { mainHandle, mainOn } from '@common/mainIpc'
 import { CMMON_EVENT_NAME } from '@common/ipcNames'
 import { getFonts } from '@main/utils/fontManage'
-import { closeSourceDialWindow, openSourceDialWindow, type SourceDialPayload, type SourceDialResult } from '@main/modules/winMain/sourceDialWindow'
 
 // 公共操作事件（公共，只注册一次）
 export default () => {
@@ -23,13 +22,4 @@ export default () => {
   mainHandle<string[]>(CMMON_EVENT_NAME.get_system_fonts, async() => {
     return getFonts()
   })
-
-  mainHandle<SourceDialPayload, SourceDialResult>(CMMON_EVENT_NAME.open_source_dial, async({ params }) => {
-    return openSourceDialWindow(params)
-  })
-
-  mainHandle(CMMON_EVENT_NAME.close_source_dial, async() => {
-    closeSourceDialWindow()
-  })
 }
-

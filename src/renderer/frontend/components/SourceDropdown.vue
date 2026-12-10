@@ -1,22 +1,21 @@
 <template>
   <div ref="rootRef" class="relative inline-block">
-    <!-- Icon-only mode: Circular trigger opening a frameless transparent child window centered directly on this button -->
+    <!-- Icon-only mode: Circular trigger with sleek horizontal frosted-glass micro-capsule -->
     <template v-if="iconOnly">
       <button
-        ref="triggerRef"
         type="button"
-        :title="`${currentMeta.name}（点击展开悬浮轮盘，滚轮快速切换）`"
+        :title="`${currentMeta.name}（点击展开平台胶囊，滚轮快速切换）`"
         :class="[
           size === 'lg' ? 'w-10 h-10' : 'w-8 h-8',
-          open ? 'scale-105' : 'hover:scale-105',
+          open ? 'scale-[1.03]' : 'hover:scale-105',
         ]"
-        class="rounded-full flex items-center justify-center border cursor-pointer transition-all duration-200 flex-shrink-0 select-none"
+        class="relative rounded-full flex items-center justify-center border cursor-pointer transition-all duration-200 flex-shrink-0 select-none"
         :style="open
-          ? 'background: var(--bg-card); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow-card);'
+          ? 'background: var(--bg-card); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-card);'
           : 'background: var(--bg-card); border-color: var(--border-subtle); box-shadow: var(--shadow-card);'"
         aria-haspopup="listbox"
         :aria-expanded="open"
-        @click.stop="toggleNativeRadial"
+        @click.stop="toggleCapsule"
         @wheel.prevent="handleWheelCycle"
       >
         <img
@@ -27,7 +26,65 @@
           :style="triggerSpinning ? 'transform: rotate(360deg) scale(1.12);' : undefined"
         >
         <span v-else class="text-xs font-semibold" style="color: var(--text-primary);">{{ currentMeta.name.slice(0, 2) }}</span>
+
+        <span
+          class="pointer-events-none absolute right-0 bottom-0 w-3.5 h-3.5 rounded-full border flex items-center justify-center transition-transform duration-200"
+          :class="open ? 'rotate-180' : ''"
+          :style="open
+            ? 'background: var(--bg-card); border-color: var(--accent-border); color: var(--accent);'
+            : 'background: var(--bg-card); border-color: var(--border-subtle); color: var(--text-muted);'"
+          aria-hidden="true"
+        >
+          <ChevronDown class="w-2.5 h-2.5" />
+        </span>
       </button>
+
+      <Transition name="ur-capsule">
+        <div
+          v-if="open"
+          class="ur-source-capsule absolute left-0 top-full mt-2.5 flex items-center gap-1 py-1.5 pl-1.5 pr-3 rounded-full border whitespace-nowrap z-50 select-none"
+          role="listbox"
+          aria-label="选择音乐平台"
+          @click.stop
+        >
+          <button
+            v-for="item in options"
+            :key="item.id"
+            type="button"
+            role="option"
+            :aria-selected="item.id === modelValue"
+            :aria-label="item.name"
+            class="w-8 h-8 rounded-full flex items-center justify-center border cursor-pointer transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 active:scale-95"
+            :style="item.id === modelValue
+              ? 'background: var(--accent-soft); border-color: var(--accent);'
+              : 'background: transparent; border-color: transparent;'"
+            @mouseenter="hoveredId = item.id"
+            @mouseleave="hoveredId = null"
+            @click.stop="selectFromCapsule(item.id)"
+          >
+            <img
+              v-if="item.iconSrc"
+              :src="item.iconSrc"
+              :alt="item.name"
+              class="w-5 h-5 rounded-sm object-contain pointer-events-none"
+            >
+            <span v-else class="text-[11px] font-semibold" style="color: var(--text-primary);">{{ item.name.slice(0, 2) }}</span>
+          </button>
+
+          <span
+            class="w-px h-4 mx-1 flex-shrink-0"
+            style="background: var(--border-subtle);"
+            aria-hidden="true"
+          />
+
+          <span
+            class="text-xs font-semibold min-w-[4.5rem] text-center px-0.5 transition-colors duration-150"
+            style="color: var(--text-primary);"
+          >
+            {{ previewMeta.name }}
+          </span>
+        </div>
+      </Transition>
     </template>
 
     <!-- Standard capsule dropdown for Leaderboard / Discover Songlists -->
@@ -82,10 +139,9 @@
 </template>
 
 <script setup lang="ts">
-import { Check } from 'lucide-vue-next'
+import { Check, ChevronDown } from 'lucide-vue-next'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { closeSourceDial, openSourceDial } from '@renderer/utils/ipc'
-import { getSourceMeta, type SourceId, type SourceMeta } from '../sources'
+import { getSourceMeta, type SourceId } from '../sources'
 
 const props = withDefaults(defineProps<{
   modelValue: SourceId
@@ -102,15 +158,15 @@ const emit = defineEmits<{
 }>()
 
 const open = ref(false)
+const hoveredId = ref<SourceId | null>(null)
 const rootRef = ref<HTMLElement | null>(null)
-const triggerRef = ref<HTMLElement | null>(null)
 const triggerSpinning = ref(false)
 
 let spinPopTimerId: ReturnType<typeof setTimeout> | null = null
-const iconDataCache = new Map<string, string>()
 
 const options = computed(() => props.sources.map((id: SourceId) => getSourceMeta(id)))
 const currentMeta = computed(() => getSourceMeta(props.modelValue))
+const previewMeta = computed(() => getSourceMeta(hoveredId.value ?? props.modelValue))
 
 function fireTriggerSpin() {
   triggerSpinning.value = false
@@ -124,79 +180,17 @@ function fireTriggerSpin() {
   })
 }
 
-async function toIconDataUrl(src?: string): Promise<string> {
-  if (!src) return ''
-  if (src.startsWith('data:')) return src
-  const cached = iconDataCache.get(src)
-  if (cached) return cached
-  return new Promise<string>((resolve) => {
-    const img = new Image()
-    img.crossOrigin = 'anonymous'
-    img.onload = () => {
-      try {
-        const size = 64
-        const canvas = document.createElement('canvas')
-        canvas.width = size
-        canvas.height = size
-        const ctx = canvas.getContext('2d')
-        if (ctx) {
-          ctx.drawImage(img, 0, 0, size, size)
-          const url = canvas.toDataURL('image/png')
-          iconDataCache.set(src, url)
-          resolve(url)
-          return
-        }
-      } catch {}
-      resolve('')
-    }
-    img.onerror = () => {
-      resolve('')
-    }
-    img.src = src
-  })
+function toggleCapsule() {
+  open.value = !open.value
+  if (!open.value) hoveredId.value = null
 }
 
-async function toggleNativeRadial() {
-  if (open.value) {
-    open.value = false
-    void closeSourceDial()
-    return
-  }
-  const el = triggerRef.value
-  if (!el) return
-  const rect = el.getBoundingClientRect()
-  const cs = getComputedStyle(document.documentElement)
-  const readVar = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback
-
-  const resolvedOptions = await Promise.all(options.value.map(async(opt: SourceMeta) => ({
-    id: opt.id,
-    name: opt.name,
-    iconDataUrl: await toIconDataUrl(opt.iconSrc),
-  })))
-
-  open.value = true
-  try {
-    const res = await openSourceDial({
-      localCx: rect.left + rect.width / 2,
-      localCy: rect.top + rect.height / 2,
-      activeId: props.modelValue,
-      options: resolvedOptions,
-      isDark: document.documentElement.classList.contains('ur-dark'),
-      accent: readVar('--accent', '#3898ec'),
-      accentSoft: readVar('--accent-soft', 'rgba(56, 152, 236, 0.12)'),
-      accentBorder: readVar('--accent-border', 'rgba(56, 152, 236, 0.30)'),
-      bgCard: readVar('--bg-card', '#ffffff'),
-      bgElevated: readVar('--bg-elevated', '#eef4fb'),
-      borderSubtle: readVar('--border-subtle', 'rgba(15, 23, 42, 0.08)'),
-      textPrimary: readVar('--text-primary', '#0f172a'),
-    })
-    open.value = false
-    if (res.action === 'select' && res.id) {
-      emit('update:modelValue', res.id as SourceId)
-      fireTriggerSpin()
-    }
-  } catch {
-    open.value = false
+function selectFromCapsule(id: SourceId) {
+  open.value = false
+  hoveredId.value = null
+  if (id !== props.modelValue) {
+    emit('update:modelValue', id)
+    fireTriggerSpin()
   }
 }
 
@@ -219,16 +213,49 @@ function select(id: SourceId) {
 }
 
 function handleOutside(e: MouseEvent) {
-  if (!props.iconOnly && !rootRef.value?.contains(e.target as Node)) open.value = false
+  if (!rootRef.value?.contains(e.target as Node)) {
+    open.value = false
+    hoveredId.value = null
+  }
+}
+
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && open.value) {
+    open.value = false
+    hoveredId.value = null
+  }
 }
 
 onMounted(() => {
   document.addEventListener('click', handleOutside, true)
+  document.addEventListener('keydown', handleKeydown)
 })
 
 onBeforeUnmount(() => {
   if (spinPopTimerId !== null) clearTimeout(spinPopTimerId)
-  if (props.iconOnly && open.value) void closeSourceDial()
   document.removeEventListener('click', handleOutside, true)
+  document.removeEventListener('keydown', handleKeydown)
 })
 </script>
+
+<style>
+.ur-source-capsule {
+  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-color: var(--border-subtle);
+  box-shadow: var(--shadow-float);
+  transform-origin: 20px top;
+}
+
+.ur-capsule-enter-active,
+.ur-capsule-leave-active {
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ur-capsule-enter-from,
+.ur-capsule-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.92);
+}
+</style>

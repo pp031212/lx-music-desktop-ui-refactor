@@ -61,29 +61,58 @@
       </button>
     </div>
 
-    <!-- 1. COMPACT MODE (Default): Clean 1–2 line floating bar -->
-    <div v-if="viewMode === 'compact'" class="lrc-compact-stage" :style="{ textAlign: alignMode }">
-      <div
-        class="lrc-main-line"
-        :class="isMainBold ? 'is-bold' : ''"
-        :style="{
-          fontSize: `${fontSize}px`,
-          color: playedColor,
-        }"
-      >
-        {{ currentMainText }}
+    <!-- 1. COMPACT MODE (Default): Left-Right alternating dual-line bar with active translation/romaji -->
+    <div v-if="viewMode === 'compact'" class="lrc-compact-stage">
+      <!-- Top slot (Left-aligned: even lyric indices 0, 2, 4...) -->
+      <div class="lrc-slot lrc-slot-left" :class="compactTopSlot.isActive ? 'is-active' : 'is-upcoming'">
+        <div
+          class="lrc-main-line"
+          :class="isMainBold ? 'is-bold' : ''"
+          :style="{
+            fontSize: `${fontSize}px`,
+            color: compactTopSlot.isActive ? playedColor : unplayColor,
+          }"
+        >
+          {{ compactTopSlot.text || '\u00a0' }}
+        </div>
+        <div
+          v-for="(ext, extIdx) in compactTopSlot.exts"
+          :key="`top-ext-${extIdx}`"
+          class="lrc-sub-line"
+          :class="isSubBold ? 'is-bold' : ''"
+          :style="{
+            fontSize: `${extFontSize}px`,
+            color: playedColor,
+          }"
+        >
+          {{ ext }}
+        </div>
       </div>
-      <div
-        v-for="(sub, subIdx) in currentSubLines"
-        :key="String(subIdx)"
-        class="lrc-sub-line"
-        :class="isSubBold ? 'is-bold' : ''"
-        :style="{
-          fontSize: `${Math.max(12, Math.round(fontSize * 0.72))}px`,
-          color: unplayColor,
-        }"
-      >
-        {{ sub }}
+
+      <!-- Bottom slot (Right-aligned: odd lyric indices 1, 3, 5...) -->
+      <div class="lrc-slot lrc-slot-right" :class="compactBottomSlot.isActive ? 'is-active' : 'is-upcoming'">
+        <div
+          class="lrc-main-line"
+          :class="isMainBold ? 'is-bold' : ''"
+          :style="{
+            fontSize: `${fontSize}px`,
+            color: compactBottomSlot.isActive ? playedColor : unplayColor,
+          }"
+        >
+          {{ compactBottomSlot.text || '\u00a0' }}
+        </div>
+        <div
+          v-for="(ext, extIdx) in compactBottomSlot.exts"
+          :key="`bot-ext-${extIdx}`"
+          class="lrc-sub-line"
+          :class="isSubBold ? 'is-bold' : ''"
+          :style="{
+            fontSize: `${extFontSize}px`,
+            color: playedColor,
+          }"
+        >
+          {{ ext }}
+        </div>
       </div>
     </div>
 
@@ -200,29 +229,83 @@ function stripWordTags(text: string): string {
   return text.replace(/<\d+,\d+(?:,\d+)?>/g, '')
 }
 
+interface CompactSlot {
+  text: string
+  exts: string[]
+  isActive: boolean
+}
+
+const extFontSize = computed(() => Math.max(12, Math.round(fontSize.value * 0.68)))
+
 const currentMainText = computed(() => {
   if (currentLineObj.value?.text) return stripWordTags(currentLineObj.value.text)
   if (lyric.text) return stripWordTags(lyric.text)
   return fallbackTitle.value
 })
 
-const currentSubLines = computed<string[]>(() => {
-  const exts = (currentLineObj.value?.extendedLyrics ?? []).map(stripWordTags).filter(Boolean)
-  if (exts.length) return exts
-  if (nextLineObj.value?.text) return [stripWordTags(nextLineObj.value.text)]
-  return []
+function getLineExts(lineObj: { extendedLyrics?: string[] } | null): string[] {
+  return (lineObj?.extendedLyrics ?? []).map(stripWordTags).filter(Boolean)
+}
+
+const compactTopSlot = computed<CompactSlot>(() => {
+  if (!lyric.lines.length || lyric.line < 0) {
+    return { text: currentMainText.value, exts: [], isActive: true }
+  }
+  if (lyric.line % 2 === 0) {
+    const cur = currentLineObj.value
+    return {
+      text: cur?.text ? stripWordTags(cur.text) : currentMainText.value,
+      exts: getLineExts(cur),
+      isActive: true,
+    }
+  }
+  const next = nextLineObj.value
+  return {
+    text: next?.text ? stripWordTags(next.text) : '',
+    exts: [],
+    isActive: false,
+  }
+})
+
+const compactBottomSlot = computed<CompactSlot>(() => {
+  if (!lyric.lines.length || lyric.line < 0) {
+    return { text: '', exts: [], isActive: false }
+  }
+  if (lyric.line % 2 === 0) {
+    const next = nextLineObj.value
+    return {
+      text: next?.text ? stripWordTags(next.text) : '',
+      exts: [],
+      isActive: false,
+    }
+  }
+  const cur = currentLineObj.value
+  return {
+    text: cur?.text ? stripWordTags(cur.text) : currentMainText.value,
+    exts: getLineExts(cur),
+    isActive: true,
+  }
+})
+
+const activeExtCount = computed(() => Math.max(compactTopSlot.value.exts.length, compactBottomSlot.value.exts.length))
+
+const neededCompactHeight = computed(() => {
+  const mainLineH = Math.ceil(fontSize.value * 1.35)
+  const extLineH = Math.ceil(extFontSize.value * 1.32) + 3
+  return Math.max(128, 56 + mainLineH * 2 + 8 + activeExtCount.value * extLineH)
 })
 
 function applyBoundsForMode(mode: DesktopLyricViewMode, force = false) {
   if (mode === 'compact') {
     const curW = window.outerWidth || 680
     const curH = window.outerHeight || 300
-    if (force || curH > 150) {
-      setWindowBounds({ x: 0, y: 0, w: Math.max(640, curW), h: 116 })
+    const targetH = neededCompactHeight.value
+    if (force || curH < targetH || curH > Math.max(220, targetH + 48)) {
+      setWindowBounds({ x: 0, y: 0, w: Math.max(660, curW), h: targetH })
     }
   } else {
     const curW = window.outerWidth || 460
-    const curH = window.outerHeight || 116
+    const curH = window.outerHeight || 128
     if (force || curH < 220) {
       setWindowBounds({ x: 0, y: 0, w: Math.min(540, Math.max(420, curW)), h: 320 })
     }
@@ -237,6 +320,14 @@ function toggleViewMode() {
 
 watch(viewMode, (mode) => {
   applyBoundsForMode(mode, true)
+})
+
+watch(neededCompactHeight, (targetH) => {
+  if (viewMode.value !== 'compact') return
+  const curH = window.outerHeight || 0
+  if (curH < targetH) {
+    setWindowBounds({ x: 0, y: 0, w: Math.max(660, window.outerWidth || 680), h: targetH })
+  }
 })
 
 function adjustFontSize(delta: number) {
@@ -442,17 +533,44 @@ body,
   gap: 6px;
 }
 
+.lrc-slot {
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: opacity 0.22s ease;
+}
+
+.lrc-slot-left {
+  text-align: left;
+  padding-right: 10%;
+}
+
+.lrc-slot-right {
+  text-align: right;
+  padding-left: 10%;
+}
+
+.lrc-slot.is-upcoming {
+  opacity: 0.72;
+}
+
+.lrc-slot.is-active {
+  opacity: 1;
+}
+
 .lrc-main-line {
   line-height: 1.35;
   letter-spacing: 0.01em;
   text-shadow: 0 2px 8px var(--lrc-shadow, rgba(0, 0, 0, 0.55)), 0 0 2px rgba(0, 0, 0, 0.45);
-  transition: opacity 0.2s ease, transform 0.2s ease;
+  transition: color 0.22s ease, opacity 0.22s ease;
   word-break: break-word;
 }
 
 .lrc-sub-line {
-  line-height: 1.35;
-  opacity: 0.82;
+  line-height: 1.32;
+  opacity: 0.86;
   text-shadow: 0 1px 6px var(--lrc-shadow, rgba(0, 0, 0, 0.5)), 0 0 2px rgba(0, 0, 0, 0.4);
   word-break: break-word;
 }

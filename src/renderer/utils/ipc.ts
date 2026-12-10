@@ -853,37 +853,3 @@ export const downloadTasksRemove = async(ids: string[]) => {
 export const downloadListClear = async() => {
   return rendererInvoke(WIN_MAIN_RENDERER_EVENT_NAME.download_list_clear)
 }
-
-export interface SourceDialOption {
-  id: string
-  name: string
-  iconDataUrl: string
-}
-
-export interface SourceDialPayload {
-  localCx: number
-  localCy: number
-  activeId: string
-  options: SourceDialOption[]
-  isDark: boolean
-  accent: string
-  accentSoft: string
-  accentBorder: string
-  bgCard: string
-  bgElevated: string
-  borderSubtle: string
-  textPrimary: string
-}
-
-export interface SourceDialResult {
-  action: 'select' | 'close'
-  id?: string
-}
-
-export const openSourceDial = async(payload: SourceDialPayload) => {
-  return rendererInvoke<SourceDialPayload, SourceDialResult>(CMMON_EVENT_NAME.open_source_dial, payload)
-}
-
-export const closeSourceDial = async() => {
-  return rendererInvoke(CMMON_EVENT_NAME.close_source_dial)
-}

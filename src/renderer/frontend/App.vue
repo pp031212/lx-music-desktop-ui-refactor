@@ -3858,8 +3858,13 @@ function handleGlobalClick(e: MouseEvent) {
   if (!searchBoxRef.value?.contains(e.target as Node)) tipListOpen.value = false
   if (e.type === 'click' && e.detail > 0 && e.target instanceof Element) {
     const button = e.target.closest('button, [role="button"]')
-    if (button instanceof HTMLElement && document.activeElement === button) {
+    if (
+      button instanceof HTMLElement &&
+      !button.hasAttribute('data-keep-focus') &&
+      document.activeElement === button
+    ) {
       requestAnimationFrame(() => {
+        if (window.lx?.isEditingHotKey || button.hasAttribute('data-keep-focus')) return
         if (document.activeElement === button) button.blur()
       })
     }
@@ -3868,6 +3873,7 @@ function handleGlobalClick(e: MouseEvent) {
 
 function handleKeydown(e: KeyboardEvent) {
   const target = e.target as HTMLElement | null
+  if (window.lx?.isEditingHotKey || target?.closest('[data-keep-focus]')) return
   const tag = target?.tagName
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
     if (e.key === 'Escape') target?.blur()

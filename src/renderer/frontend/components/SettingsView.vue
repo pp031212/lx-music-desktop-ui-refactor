@@ -558,6 +558,7 @@
               <div class="flex items-center gap-1.5 flex-shrink-0">
                 <button
                   type="button"
+                  data-keep-focus
                   class="min-w-[132px] h-8 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer text-center"
                   :style="recordingScope === 'local' && recordingAction === item.action
                     ? 'background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600;'
@@ -617,6 +618,7 @@
               <div class="flex items-center gap-1.5 flex-shrink-0">
                 <button
                   type="button"
+                  data-keep-focus
                   class="min-w-[132px] h-8 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer text-center"
                   :style="recordingScope === 'global' && recordingAction === item.action
                     ? 'background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600;'
